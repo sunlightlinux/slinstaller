@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-29
+
+A minor release: a plain install's initramfs is built for the machine it
+is installed on, which makes it less than half the size and the boot
+faster, with the generic one kept and its own boot menu entry. An
+unchanged config notices it: `initramfs: generic` keeps what 2.5.0
+installed (see *Changes a config may notice*).
+
 ### Added
 
 - **A plain install's initramfs is built for the machine it is
