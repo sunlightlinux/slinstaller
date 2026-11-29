@@ -10,6 +10,15 @@ change.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-29
+
+A minor release for one new config key: `services:` links slinit
+services into the target's boot, which Sunlight's packages now need,
+since they carry their own service files instead of slinit-services
+starting them by name. The full-screen installer's docker bundle uses
+it. Nothing an existing config does changes. Also a `govulncheck` CI
+job, and documentation.
+
 ### Added
 
 - A `govulncheck` CI job: a known vulnerability reachable from the code,
