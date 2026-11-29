@@ -245,6 +245,25 @@ func frameScreen(width, height int, body []string, foot string) string {
 	return frameScreenButtons(width, height, body, nil, foot)
 }
 
+// Version is the slinstaller version the full-screen installer shows in
+// its title, set by the command before it starts the installer. Empty
+// leaves the title without one.
+var Version string
+
+// titleText is the dialog's title line: "[Sunlight Linux Installer v2.4.0]",
+// so a screenshot or a report of a failed install says which installer
+// ran. A version given without its "v" (a build with no tag) gets one.
+func titleText() string {
+	v := strings.TrimSpace(Version)
+	if v == "" {
+		return "[Sunlight Linux Installer]"
+	}
+	if v[0] >= '0' && v[0] <= '9' {
+		v = "v" + v
+	}
+	return "[Sunlight Linux Installer " + v + "]"
+}
+
 // frameScreenButtons is frameScreen with a row of buttons kept at the
 // bottom of the dialog, just above the rule and footer, whatever the height
 // of the body above it: clr-installer gives every page a control frame
@@ -259,7 +278,7 @@ func frameScreenButtons(width, height int, body, buttons []string, foot string) 
 	}
 	cw := contentWidth(width)
 	lines := []string{
-		titleBar.Width(cw).Render("[Sunlight Linux Installer]"),
+		titleBar.Width(cw).Render(titleText()),
 	}
 	lines = append(lines, body...)
 	// Pad with blank full-width lines so title+body fills the panel, leaving

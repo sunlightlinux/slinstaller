@@ -10,6 +10,13 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- **The full-screen installer shows its version in the title**,
+  `[Sunlight Linux Installer v2.4.0]`, so a screenshot or a report of an
+  install says which slinstaller ran. A build without a version keeps the
+  old title.
+
 ## [2.4.0] - 2026-11-29
 
 A minor release for one new config key: `services:` links slinit

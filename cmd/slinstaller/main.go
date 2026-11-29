@@ -94,6 +94,8 @@ func main() {
 }
 
 func run(args []string) error {
+	// The full-screen installer shows the version in its title.
+	tui.Version = version
 	fs := flag.NewFlagSet("slinstaller", flag.ContinueOnError)
 	var (
 		apply       bool
