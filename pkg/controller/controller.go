@@ -1757,6 +1757,13 @@ func (in *installer) bootloader() error {
 		}
 	}
 
+	// A plain install's initramfs is rebuilt for this machine alone, with
+	// the generic one kept beside it and a boot menu entry for it: before
+	// grub-mkconfig, which lists that entry.
+	if err := in.hostonlyInitramfs(encrypted); err != nil {
+		return err
+	}
+
 	cmds, err := g.Commands()
 	if err != nil {
 		return err

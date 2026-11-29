@@ -145,6 +145,7 @@ power-state: poweroff     # reboot, poweroff, halt or kexec when the install end
 write-files:
 - { path: /etc/motd, content: "Welcome.\n", permissions: "0644" }
 services: [docker]        # slinit services enabled in the target
+initramfs: hostonly       # or generic; hostonly is the default
 ```
 
 - **`match`** names the disk by what does not change between boots. Exactly
@@ -163,6 +164,20 @@ services: [docker]        # slinit services enabled in the target
   config is refused before any disk is touched. A service the target has no
   file for is a warning, not a failure; on a target that boots runit the
   key is ignored, with a warning. sshd is enabled without being named.
+- **`initramfs`** is how the installed system's initramfs is built.
+  `hostonly`, the default, builds it for this machine alone (dracut's
+  strict hostonly mode): on a Sunlight VM it went from 606 modules and
+  25 MB to 133 modules and 11 MB, and booted 0.2 s faster. The generic
+  image base-install built is kept as `/boot/initramfs-<version>-generic.img`
+  with its own boot menu entry ("… (generic initramfs)"), to boot from
+  after a disk or controller change or on another machine, and kernel
+  hooks build one for every later kernel too. `generic` keeps dracut's
+  default for any hardware. hostonly applies to a plain root only: an
+  encrypted, LVM or RAID root, or a DKMS module, keeps the generic
+  initramfs. A hostonly rebuild that fails puts the generic image back
+  and the install goes on, with a warning. To go back to generic on an
+  installed system, delete `/etc/dracut.conf.d/20-slinstaller-hostonly.conf`
+  and run `dracut --regenerate-all --force`.
 
 **Installing from an image.** `image: base.tar.zst` (or `--image`) unpacks a
 root filesystem image — a tar archive or a squashfs — instead of installing

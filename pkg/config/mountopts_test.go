@@ -142,3 +142,22 @@ func TestBootloaderValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestInitramfsValidation(t *testing.T) {
+	for value, want := range map[string]string{
+		"":         "",
+		"hostonly": "",
+		"generic":  "",
+		"strict":   `initramfs: "strict" is not hostonly or generic`,
+	} {
+		c := btrfsConfig()
+		c.Initramfs = value
+		err := c.Validate()
+		switch {
+		case want == "" && err != nil:
+			t.Errorf("%q: %v", value, err)
+		case want != "" && (err == nil || !strings.Contains(err.Error(), want)):
+			t.Errorf("%q: error %v, want %q", value, err, want)
+		}
+	}
+}

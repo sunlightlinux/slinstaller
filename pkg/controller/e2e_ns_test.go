@@ -825,6 +825,9 @@ func e2ePlain(t *testing.T, dir string) {
 		"== fstab", "exec blkid -p -s UUID -o value /dev/sda1", "exec blkid -p -s UUID -o value /dev/sda2", "grep -q 'UUID=7A3B-19C2' "+e.root+"/etc/fstab",
 		"== swapfile",
 		"== bootloader",
+		// A plain root: the initramfs is rebuilt for this machine alone,
+		// before grub-mkconfig lists the generic one beside it.
+		"run chroot "+e.root+" dracut --regenerate-all --force",
 		"run chroot "+e.root+" grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=Sunlight",
 		"run chroot "+e.root+" grub-install --target=x86_64-efi --efi-directory=/boot --removable",
 		"run chroot "+e.root+" grub-mkconfig -o /boot/grub/grub.cfg",
@@ -839,12 +842,19 @@ func e2ePlain(t *testing.T, dir string) {
 		"== complete",
 		"run kexec -l "+e.root+"/boot/vmlinuz-7.3.0_1",
 	)
-	// Nothing that would rebuild the initramfs: there is nothing in it to
-	// change for a plain root.
+	// One initramfs rebuild, the hostonly one, and no xbps-reconfigure
+	// pass on top of it.
+	rebuilds := 0
 	for i, l := range e.log {
-		if strings.Contains(l, "dracut") || (strings.Contains(l, "xbps-reconfigure -fa") && i > e.at("== fstab")) {
-			t.Errorf("an initramfs rebuild on a plain install: %s", l)
+		if strings.Contains(l, "dracut") {
+			rebuilds++
 		}
+		if strings.Contains(l, "xbps-reconfigure -fa") && i > e.at("== fstab") {
+			t.Errorf("a second initramfs rebuild on a plain install: %s", l)
+		}
+	}
+	if rebuilds != 1 {
+		t.Errorf("%d dracut runs on a plain install, want the hostonly one", rebuilds)
 	}
 	if k := e.log[e.at("run kexec")]; !strings.Contains(k, "init=/usr/bin/slinit") || !strings.Contains(k, "initramfs-7.3.0_1.img") {
 		t.Errorf("kexec = %s", k)

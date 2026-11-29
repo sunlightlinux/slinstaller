@@ -96,6 +96,14 @@ type Config struct {
 	// runit.
 	Services []string `yaml:"services,omitempty"`
 
+	// Initramfs is how the installed system's initramfs is built:
+	// "hostonly" (the default) for this machine alone, which boots faster,
+	// with a generic one kept beside it and its own boot menu entry; or
+	// "generic", dracut's default, for any hardware. hostonly applies to a
+	// plain root only: an encrypted, LVM or RAID root, or a DKMS module,
+	// keeps the generic initramfs.
+	Initramfs string `yaml:"initramfs,omitempty"`
+
 	// Offline installs without fetching from a remote repository: the base
 	// system must come from a local repository on the live medium
 	// (clr-installer's offline). The network-readiness precheck is skipped
@@ -1547,6 +1555,12 @@ func (c *Config) Validate() error {
 		if _, err := w.Mode(); err != nil {
 			add("write-files: %s: %v", w.Path, err)
 		}
+	}
+
+	switch c.Initramfs {
+	case "", "hostonly", "generic":
+	default:
+		add("initramfs: %q is not hostonly or generic", c.Initramfs)
 	}
 
 	if b := c.Bootloader; b != nil {

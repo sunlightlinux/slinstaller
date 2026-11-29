@@ -10,6 +10,25 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- **A plain install's initramfs is built for the machine it is
+  installed on** (dracut's strict hostonly mode): on a Sunlight VM, 133
+  modules and 11 MB instead of 606 and 25 MB, and a boot 0.2 s faster.
+  The generic initramfs is kept as `/boot/initramfs-<version>-generic.img`
+  with a boot menu entry of its own, for a disk or controller change, and
+  kernel hooks keep one for every later kernel. `initramfs: generic` in a
+  config keeps the generic one alone. An encrypted, LVM or RAID root, or a
+  DKMS module, keeps the generic initramfs: dracut in the chroot cannot
+  see all of what such a root needs, and an encrypted root asks for its
+  passphrase through a keyboard driver a strict image may leave out. A
+  rebuild that fails puts the generic image back and the install goes on.
+
+### Changes a config may notice
+
+- An unchanged config for a plain root now installs a hostonly
+  initramfs. `initramfs: generic` keeps what earlier releases installed.
+
 ## [2.5.0] - 2026-11-29
 
 A minor release for one visible addition: the full-screen installer's
