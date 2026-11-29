@@ -7,7 +7,7 @@ boot under [slinit](https://github.com/sunlightlinux/slinit).
 
 | Project | Details |
 |---|---|
-| **Latest release** | v2.4.0 (2026-11-29), a git tag — see [CHANGELOG.md](CHANGELOG.md) |
+| **Latest release** | v2.5.0 (2026-11-29), a git tag — see [CHANGELOG.md](CHANGELOG.md) |
 | **Verified so far** | Unit suite (95% coverage floor), fuzzing, whole installs in a user namespace with stand-in tools, and the partition and mount stages on real loop devices — see [Testing](#testing). Manual installs, booted afterwards: in a VM under UEFI, done routinely, including with 2.3.x; and on bare metal, an Intel NUC7i5BNH installed from a USB stick with v2.1.0 on 2026-11-21, which boots slinit as PID 1. These are the maintainer's runs, not recorded per release in this repository; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say no VM install was made before each was cut |
 | **Stability** | [STABILITY.md](STABILITY.md) — early bootstrap: flags, output and Go packages may change; the one contract is reading clr-installer's config format |
 | **Requires** | Go 1.25+ to build (`go.mod` names `toolchain go1.27.4`, the one CI builds and tests with); to run: root, UEFI firmware, and the tools listed in [doc/packaging.md](doc/packaging.md) |

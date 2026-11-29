@@ -10,6 +10,11 @@ change.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-11-29
+
+A minor release for one visible addition: the full-screen installer's
+title names the slinstaller version. Nothing a config does changes.
+
 ### Added
 
 - **The full-screen installer shows its version in the title**,
