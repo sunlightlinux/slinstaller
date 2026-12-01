@@ -78,7 +78,9 @@ the repo.
   `zero` and `discard`, `shred` (`coreutils`) for `random`
 - `kexec-tools` — `kexec`, for `power-state: kexec`
 - `tar` (`squashfs-tools`'s `unsquashfs` for a squashfs) — an `image`
-  install; `curl` too when the image is a URL
+  install; `zstd` too for a `.tar.zst`, and `curl` when the image is a URL
+- `dd` (`coreutils`) — a `disk-image` install, with `zstd`, `xz`, `gzip`
+  or `bzip2` for a compressed one and `curl` when it is a URL
 
 If the ISO should handle every layout out of the box, include all of
 these. The installer's preflight names any that are missing.
@@ -125,7 +127,11 @@ they come from the *target* packages, not the live ISO:
 
 - `grub-install`, `grub-mkconfig`, `efibootmgr` — from `grub-x86_64-efi`
 - `xbps-reconfigure` — from `xbps`
-- `useradd` — from `shadow`
+- `useradd`, `usermod`, `chage` — from `shadow` (accounts, and locking
+  root's password)
+- `xbps-remove` — from `xbps`, for `kernel-remove`
+- `ssh-keygen` — from `openssh`, host keys for an `image` install that
+  carries sshd
 - `dracut` — builds the initramfs (crypt/lvm/mdraid modules, keyfile embed)
 
 The default target package set (`--packages`) is `sunlight-base,

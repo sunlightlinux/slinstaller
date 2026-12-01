@@ -13,8 +13,8 @@ VM under UEFI firmware followed by booting the installed disk, and that is
 done by hand with [`demo/vm`](../demo/vm) (`build.sh` + `run.sh`, QEMU +
 OVMF against a scratch disk). The maintainer runs such installs
 routinely, including with 2.3.x, but they are not recorded here per
-release; each CHANGELOG entry says how far its release was verified
-before the cut. An acceptance test built on that harness, booting the
+release; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say how far
+those releases were verified before the cut, and later entries do not. An acceptance test built on that harness, booting the
 result to a login prompt, would land
 here.
 
@@ -47,7 +47,7 @@ go build -o slinstaller ./cmd/slinstaller
 sudo tests/loop/run.sh ./slinstaller
 ```
 
-CI runs it on every push (the `loop` job). Every config the script
+CI runs it on pull requests and pushes to `main` (the `loop` job). Every config the script
 writes must pass validation; `pkg/config/loopcases_test.go` checks that
 in the unit suite, so a new rule that breaks one fails there first.
 

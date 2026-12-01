@@ -139,8 +139,8 @@ Strong success criteria let you loop independently. Weak criteria
 - **Destructive operations are gated.** Confirmable and dry-runnable; never
   run against hardware during development. A VM install is the test for what
   follows the mount. VM installs are run by hand and are not recorded per
-  release (the CHANGELOG's "What is verified" paragraphs say what was done
-  before each cut), so do not claim a stage works on a real machine on the
+  release (the CHANGELOG entries that have a "What is verified" paragraph,
+  2.1.1, 2.2.0 and 2.3.0, say what was done before those cuts), so do not claim a stage works on a real machine on the
   strength of the unit or namespace tests.
 - **Installs slinit**, not systemd/OpenRC, as the init system of the target.
 - **Base system is Sunlight Linux** (the `slpkgs` set; `xbps` package

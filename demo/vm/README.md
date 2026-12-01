@@ -79,6 +79,7 @@ Then `./run.sh --installed` boots the freshly installed disk.
 | build.sh | `--cleanupdisk` | wipe the target disk + OVMF NVRAM for a clean reinstall |
 | build.sh | `--clean` | remove everything in `_output` (keeps the cached ISO) |
 | run.sh | `--fresh` | wipe the target disk back to blank first |
+| run.sh | `--two-disks` | add a second disk (`/dev/vdb`), for the RAID 1 demo (`config-raid1.yaml`) |
 | run.sh | `--mem=N` | guest memory in MB (default 2048) |
 | run.sh | `--installed` | boot the installed disk instead of the ISO |
 | run.sh | `--vnc` | show the guest over VNC on :0 (headless) |

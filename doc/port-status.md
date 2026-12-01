@@ -10,8 +10,9 @@ is GPL-3.0 and a design reference only (see
 and it drops everything Clear Linux- or systemd-specific. "Ported" below
 means the feature exists in slinstaller, not that code was carried over.
 
-_Snapshot: 2026-11-28, v2.3.1 (2.3.0 and 2.3.1 added no feature). Update as
-the port proceeds._
+_Snapshot: 2026-12-01, v2.6.0 (2.4.0 added `services`, 2.5.0 no
+feature of its own, 2.6.0 the hostonly initramfs). Update as the port
+proceeds._
 
 ## Legend
 
@@ -25,7 +26,7 @@ the port proceeds._
 
 | clr pkg | ~LOC | role | status | slinstaller |
 |---------|-----:|------|--------|-------------|
-| storage | 4984 | partition/mkfs/mount/fstab/crypt/RAID/LVM | ✅/❌ | `pkg/storage` + `pkg/luks` + `pkg/lvm` + `pkg/mdadm` (partition, mkfs, mount, fstab, LUKS, LVM, software RAID, swap file, fill-disk, reuse of existing partitions, install into free space). ❌ loop/image, advanced/server-desktop validation modes |
+| storage | 4984 | partition/mkfs/mount/fstab/crypt/RAID/LVM | ✅/❌ | `pkg/storage` + `pkg/luks` + `pkg/lvm` + `pkg/mdadm` (partition, mkfs, mount, fstab, LUKS, LVM, software RAID, swap file, fill-disk, reuse of existing partitions, install into free space). ❌ loop/image, the advanced validation mode (the server/desktop smallest root is `install-type`) |
 | model | 1130 | config schema | 🔁 | `pkg/config` — reads clr's schema |
 | controller | 1131 | install sequencing | ✅ | `pkg/controller`. Offline installs use a local repository on the live medium. Gap: ISO gen (⛔) |
 | network | 922 | network config | 🔁 | `pkg/network` — dhcpcd (clr uses systemd-networkd/NM); + connectivity check |
@@ -50,7 +51,8 @@ slinstaller's own additions, as optional config keys (see
 named by serial, WWN, model or stable path; fstab mount options and btrfs
 subvolumes; bootloader options (serial menu, removable-media path, no NVRAM,
 other systems); `write-files`, `power-state`, `services` (slinit services
-enabled in the target), the http and no-proxy settings;
+enabled in the target), `initramfs` (hostonly by default for a plain
+root, or `generic`), the http and no-proxy settings;
 swap sized from memory, RAID hot spares, whole-disk wipe modes. On the
 command line: `--system-check`, a diagnostics archive on failure, an
 install lock, and shell completions (`--completion bash|fish`).
@@ -105,7 +107,8 @@ target (s390, BIOS/MBR, extlinux).
 
 1. loop/image (`MakeImage`) — installing into an image file. Niche; a config
    that asks for it is refused by validation rather than misread.
-2. clr's advanced / server-desktop validation modes.
+2. clr's advanced validation mode. (Its server/desktop smallest root is
+   done, as `install-type`.)
 3. PAM temporary config during account creation.
 
 **Done (this is the bulk of a disk installer):** partition, LUKS, LVM,
@@ -127,5 +130,5 @@ discovery, a QEMU/OVMF demo.
 - **Ported is not the same as verified.** The unit suite covers the logic
   through recorded commands and stubbed sysfs; partitioning, mkfs, mounts and
   the bootloader are only proven by an install in a VM under UEFI firmware,
-  which is done by hand and not recorded per release (each release's
-  CHANGELOG entry says how far it was verified before the cut).
+  which is done by hand and not recorded per release (the CHANGELOG
+  entries for 2.1.1, 2.2.0 and 2.3.0 say how far they were verified).

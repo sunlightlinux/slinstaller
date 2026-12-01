@@ -11,7 +11,7 @@ Brief description of the changes.
 
 ## Testing
 
-- [ ] Builds (`go build ./...`) / shell lints cleanly
+- [ ] Builds (`go build ./...`) and `go vet ./...` is clean
 - [ ] Unit tests pass (`go test ./...`)
 - [ ] Exercised in a VM (QEMU + OVMF, UEFI) against a scratch image
 - [ ] New tests added for new logic
