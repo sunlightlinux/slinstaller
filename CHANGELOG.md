@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-01
+
+A minor release: editions. An install is chosen as Minimal Server (the
+default, what slinstaller always installed), Server or Minimal KDE, in a
+new `edition` key and a *Choose Edition* page. An unchanged config
+installs what it did. Tested end to end: Minimal KDE installed from the
+live KDE medium in QEMU boots to SDDM and into Plasma.
+
 ### Added
 
 - **Editions: Minimal Server, Server and Minimal KDE.** A new config key,
