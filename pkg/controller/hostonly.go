@@ -37,19 +37,29 @@ hostonly_mode="strict"
 hostonly_cmdline="no"
 `
 
+// genericDracutArgs are dracut's arguments for a generic initramfs, at
+// install and in the kernel hook alike. --omit drm leaves out the graphics
+// drivers and their firmware: on Sunlight's 7.3 kernel they were 157 of
+// 219 MB (NVIDIA's GSP firmware alone 106), 206 MB on disk against 49
+// without them, in an ESP of 512 MB. The image still holds every storage
+// driver; the graphics driver loads from the root once it is mounted, and
+// until then the console is the firmware's framebuffer (efifb).
+var genericDracutArgs = []string{"--no-hostonly", "--omit", "drm"}
+
 // genericInstall builds a generic initramfs for each kernel installed
 // later, after 20-initramfs built the hostonly one and before 50-grub
 // lists both. Like the other kernel hooks it runs from the root, with
 // paths relative to it.
-const genericInstall = `#!/bin/sh
+var genericInstall = `#!/bin/sh
 # Written by slinstaller: build a generic initramfs as well for each new
 # kernel, for the boot menu's "generic initramfs" entry. The one
 # 20-initramfs builds is for this machine only
-# (/etc/dracut.conf.d/20-slinstaller-hostonly.conf).
+# (/etc/dracut.conf.d/20-slinstaller-hostonly.conf). Graphics drivers are
+# left out (--omit drm): they load from the root once it is mounted.
 PKGNAME="$1"
 VERSION="$2"
 [ -x usr/bin/dracut ] || exit 0
-usr/bin/dracut --no-hostonly --force "boot/initramfs-${VERSION}-generic.img" "${VERSION}"
+usr/bin/dracut ` + strings.Join(genericDracutArgs, " ") + ` --force "boot/initramfs-${VERSION}-generic.img" "${VERSION}"
 `
 
 // genericRemove removes a kernel's generic initramfs with the kernel.
@@ -112,9 +122,12 @@ func (in *installer) hostonlyApplies(encrypted bool) bool {
 }
 
 // hostonlyInitramfs rebuilds a plain install's initramfs for this machine
-// alone, keeping the generic one base-install built as
-// initramfs-<version>-generic.img, with kernel hooks that keep a generic
-// image for every later kernel and a boot menu entry for each. It runs
+// alone, with a generic one beside it as initramfs-<version>-generic.img,
+// built as the kernel hook builds it for every later kernel, and a boot
+// menu entry for each. (The image base-install left is not generic: dracut's
+// sloppy hostonly default kept 606 modules on a Sunlight VM, where the
+// generic image holds 846: most SCSI and RAID controllers were missing. It
+// is the generic image only when dracut cannot build one.) It runs
 // before grub-mkconfig, which lists those entries. A rebuild that fails
 // puts the generic images back and leaves dracut's configuration as it
 // was: the install goes on, with a warning, as it would have before.
@@ -158,6 +171,17 @@ func (in *installer) hostonlyInitramfs(encrypted bool) error {
 		if exists(generic) {
 			continue // an install resumed here: the generic one is already kept
 		}
+		version := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(img.path), "initramfs-"), ".img")
+		cmd := append([]string{"chroot", root, "dracut"}, genericDracutArgs...)
+		cmd = append(cmd, "--force", "/boot/"+filepath.Base(generic), version)
+		err := storage.RunCommands([][]string{cmd}, in.opts.Runner)
+		if err == nil && exists(generic) {
+			continue
+		}
+		if err == nil {
+			err = fmt.Errorf("dracut made no %s", filepath.Base(generic))
+		}
+		in.warnf("the generic initramfs for %s could not be built (%v); base-install's image is kept as the generic one", version, err)
 		if err := writeInTarget(root, generic, img.data, img.mode); err != nil {
 			return fmt.Errorf("write %s: %w", generic, err)
 		}

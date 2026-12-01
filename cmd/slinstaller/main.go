@@ -1991,7 +1991,7 @@ func writeTemplate(path string) error {
 		TargetMedia: []*config.Media{{
 			Name: "${disk}", Type: "disk",
 			Children: []*config.Media{
-				{Name: "${disk}1", Type: "part", FsType: "vfat", Mountpoint: "/boot", Size: "512M"},
+				{Name: "${disk}1", Type: "part", FsType: "vfat", Mountpoint: "/boot", Size: storage.DefaultESPSize},
 				{Name: "${disk}2", Type: "part", FsType: "swap", Size: "2G"},
 				{Name: "${disk}3", Type: "part", FsType: "ext4", Mountpoint: "/", Size: "0"},
 			},

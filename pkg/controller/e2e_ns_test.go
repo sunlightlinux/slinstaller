@@ -842,19 +842,20 @@ func e2ePlain(t *testing.T, dir string) {
 		"== complete",
 		"run kexec -l "+e.root+"/boot/vmlinuz-7.3.0_1",
 	)
-	// One initramfs rebuild, the hostonly one, and no xbps-reconfigure
-	// pass on top of it.
-	rebuilds := 0
+	// Two dracut runs, the generic image and then the hostonly rebuild,
+	// and no xbps-reconfigure pass on top of them.
+	var runs []string
 	for i, l := range e.log {
 		if strings.Contains(l, "dracut") {
-			rebuilds++
+			runs = append(runs, l)
 		}
 		if strings.Contains(l, "xbps-reconfigure -fa") && i > e.at("== fstab") {
 			t.Errorf("a second initramfs rebuild on a plain install: %s", l)
 		}
 	}
-	if rebuilds != 1 {
-		t.Errorf("%d dracut runs on a plain install, want the hostonly one", rebuilds)
+	if len(runs) != 2 || !strings.Contains(runs[0], "dracut --no-hostonly --omit drm --force /boot/initramfs-7.3.0_1-generic.img 7.3.0_1") ||
+		!strings.Contains(runs[1], "dracut --regenerate-all --force") {
+		t.Errorf("dracut runs on a plain install = %q, want the generic image then the hostonly rebuild", runs)
 	}
 	if k := e.log[e.at("run kexec")]; !strings.Contains(k, "init=/usr/bin/slinit") || !strings.Contains(k, "initramfs-7.3.0_1.img") {
 		t.Errorf("kexec = %s", k)

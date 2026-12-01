@@ -59,6 +59,12 @@ const (
 	// MinESPSize is the smallest EFI System Partition that reliably holds a
 	// kernel and initramfs (clr's minBootSize: 100 MB for a few kernels).
 	MinESPSize = uint64(100) * 1000 * 1000
+	// DefaultESPSize is the EFI System Partition of the layouts slinstaller
+	// writes itself (the TUI's, --template's). /boot is the ESP: each kernel
+	// takes about 75 MB there (vmlinuz, the hostonly initramfs and the
+	// generic one), and 512M filled up with two kernels and the generic
+	// images an update builds. A config's own size is kept as it is.
+	DefaultESPSize = "1G"
 	// MinRootSize is a conservative floor for the root filesystem. Sunlight's
 	// base is far smaller than Clear's, so this is below clr's 4 GB server
 	// minimum — enough for the base system, a kernel and headroom.

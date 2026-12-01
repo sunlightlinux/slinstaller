@@ -15,7 +15,7 @@ targetMedia:
 - name: sda
   type: disk
   children:
-  - { name: sda1, type: part,  fstype: vfat, mountpoint: /boot, size: 512M }
+  - { name: sda1, type: part,  fstype: vfat, mountpoint: /boot, size: 1G }
   - { name: sda2, type: part,  fstype: swap, size: 2G }
   - { name: sda3, type: part,  fstype: ext4, mountpoint: / }   # no size = fill
 hostname: sunlight
@@ -125,7 +125,7 @@ targetMedia:
   match: { serial: S5GXNX0T123456 }     # or wwn, model, path: /dev/disk/by-id/...
   wipe: discard                          # superblock (default), zero, random, discard
   children:
-  - { type: part, fstype: vfat, mountpoint: /boot, size: 512M }
+  - { type: part, fstype: vfat, mountpoint: /boot, size: 1G }
   - { type: part, fstype: swap, size: auto, mount-options: discard }
   - type: part
     fstype: btrfs
@@ -167,11 +167,14 @@ initramfs: hostonly       # or generic; hostonly is the default
 - **`initramfs`** is how the installed system's initramfs is built.
   `hostonly`, the default, builds it for this machine alone (dracut's
   strict hostonly mode): on a Sunlight VM it went from 606 modules and
-  25 MB to 133 modules and 11 MB, and booted 0.2 s faster. The generic
-  image base-install built is kept as `/boot/initramfs-<version>-generic.img`
-  with its own boot menu entry ("… (generic initramfs)"), to boot from
-  after a disk or controller change or on another machine, and kernel
-  hooks build one for every later kernel too. `generic` keeps dracut's
+  25 MB to 133 modules and 11 MB, and booted 0.2 s faster. A generic
+  image is built beside it as `/boot/initramfs-<version>-generic.img`
+  (`dracut --no-hostonly --omit drm`: every storage driver, about 49 MB;
+  the graphics drivers load from the root once it is mounted) with its
+  own boot menu entry ("… (generic initramfs)"), to boot from after a disk
+  or controller change or on another machine, and kernel hooks build one
+  for every later kernel too. If dracut cannot build it, base-install's
+  image is kept in its place, with a warning. `generic` keeps dracut's
   default for any hardware. hostonly applies to a plain root only: an
   encrypted, LVM or RAID root, or a DKMS module, keeps the generic
   initramfs. A hostonly rebuild that fails puts the generic image back

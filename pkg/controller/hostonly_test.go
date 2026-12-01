@@ -24,20 +24,41 @@ func hostonlyTarget(t *testing.T, r *recorder) (*installer, string) {
 	return in, boot
 }
 
+// genericBuilt is the target path dracut is asked to write a generic
+// image to, "" for any other command.
+func genericBuilt(in *installer, args []string) string {
+	for i, a := range args {
+		if a == "--force" && i+1 < len(args) && strings.HasSuffix(args[i+1], "-generic.img") {
+			return filepath.Join(in.opts.Root, args[i+1])
+		}
+	}
+	return ""
+}
+
 func TestHostonlyInitramfsOnAPlainInstall(t *testing.T) {
 	var r recorder
-	in, boot := hostonlyTarget(t, &r)
+	in, _ := hostonlyTarget(t, &r)
+	in.opts.Runner = func(args []string) error {
+		if path := genericBuilt(in, args); path != "" {
+			os.WriteFile(path, []byte("BUILT"), 0o600)
+		}
+		return r.run(args)
+	}
 	if err := in.bootloader(); err != nil {
 		t.Fatal(err)
 	}
 
-	// The generic image is kept, as it was, under its own name.
-	generic := filepath.Join(boot, "initramfs-7.3.0_1-generic.img")
-	if got := readTarget(t, in, "boot/initramfs-7.3.0_1-generic.img"); got != "GENERIC" {
-		t.Errorf("generic image = %q", got)
+	// The generic image is built by dracut as the kernel hook builds it,
+	// not base-install's image copied.
+	if got := readTarget(t, in, "boot/initramfs-7.3.0_1-generic.img"); got != "BUILT" {
+		t.Errorf("generic image = %q, want the one dracut built", got)
 	}
-	if fi, err := os.Stat(generic); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf("generic image mode: %v %v", fi, err)
+	want := "chroot " + in.opts.Root + " dracut --no-hostonly --omit drm --force /boot/initramfs-7.3.0_1-generic.img 7.3.0_1"
+	if !strings.Contains(r.flat(), want+"\n") {
+		t.Errorf("no generic build %q in:\n%s", want, r.flat())
+	}
+	if g, h := strings.Index(r.flat(), want), strings.Index(r.flat(), "--regenerate-all"); g > h {
+		t.Errorf("generic built at %d, after the hostonly rebuild at %d: it would be built from the hostonly drop-in's machine", g, h)
 	}
 
 	conf := readTarget(t, in, hostonlyDracutConf)
@@ -130,6 +151,32 @@ func TestHostonlyInitramfsWithoutAnImage(t *testing.T) {
 	}
 }
 
+// A generic image dracut cannot build is base-install's image instead,
+// with a warning: the boot menu's generic entry still boots this machine.
+func TestHostonlyInitramfsGenericBuildFails(t *testing.T) {
+	var r recorder
+	in, boot := hostonlyTarget(t, &r)
+	in.opts.Runner = r.failOn("--no-hostonly")
+	var log bytes.Buffer
+	in.opts.Log = &log
+	if err := in.bootloader(); err != nil {
+		t.Fatalf("a failed generic build failed the install: %v", err)
+	}
+	if got := readTarget(t, in, "boot/initramfs-7.3.0_1-generic.img"); got != "GENERIC" {
+		t.Errorf("generic image = %q, want base-install's", got)
+	}
+	if fi, err := os.Stat(filepath.Join(boot, "initramfs-7.3.0_1-generic.img")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Errorf("generic image mode: %v %v", fi, err)
+	}
+	if !strings.Contains(log.String(), "warning: the generic initramfs for 7.3.0_1 could not be built") {
+		t.Errorf("log = %q", log.String())
+	}
+	// The hostonly rebuild still runs.
+	if !strings.Contains(r.flat(), "--regenerate-all") {
+		t.Errorf("no hostonly rebuild:\n%s", r.flat())
+	}
+}
+
 // A rebuild that fails leaves the system as base-install did: the generic
 // image under its own name, no drop-in for a later rebuild to read, and a
 // warning; the install goes on.
@@ -192,7 +239,7 @@ func TestGenericInitramfsKernelHooks(t *testing.T) {
 	}
 	run(genericInstallHook)
 	args, _ := os.ReadFile(filepath.Join(root, "dracut.args"))
-	if got := strings.TrimSpace(string(args)); got != "--no-hostonly --force boot/initramfs-7.3.0_1-generic.img 7.3.0_1" {
+	if got := strings.TrimSpace(string(args)); got != "--no-hostonly --omit drm --force boot/initramfs-7.3.0_1-generic.img 7.3.0_1" {
 		t.Errorf("dracut %s", got)
 	}
 

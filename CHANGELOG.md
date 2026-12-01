@@ -10,6 +10,35 @@ change.
 
 ## [Unreleased]
 
+### Changed
+
+- **The generic initramfs is generic, and four times smaller than a
+  kernel hook made it.** On sl-demo1 two kernels filled 473 MB of a
+  512 MB ESP: the kernel hook's `dracut --no-hostonly` image was 206 MB,
+  157 MB of it graphics drivers and their firmware (NVIDIA's GSP
+  firmware alone 106 MB), which nothing needs to find the root. Built
+  with `--omit drm` it is 49 MB and keeps every storage driver; the
+  graphics driver loads from the root once it is mounted, and until then
+  the console is the firmware's framebuffer. At install the generic image
+  is now built the same way, where base-install's image used to be kept:
+  that one (dracut's sloppy hostonly default) had 606 modules against
+  the generic image's 846, without most SCSI and RAID controllers. If
+  dracut cannot build it, base-install's image is kept, with a warning.
+  The hostonly image, the default boot entry, and encrypted, LVM, RAID
+  and DKMS installs are unchanged.
+- **The layouts slinstaller writes itself have a 1G ESP**, where they had
+  512M: the TUI's (both), and `--template`'s. A config's own size is
+  kept as it is.
+
+### Changes a config may notice
+
+- A plain install runs dracut once more, for the generic image (tens of
+  seconds), and the generic image is about 49 MB instead of about 25.
+- An installed system keeps the kernel hook its install wrote. To have
+  it leave the graphics drivers out too:
+  `sed -i 's/--no-hostonly --force/--no-hostonly --omit drm --force/' /etc/kernel.d/post-install/21-slinstaller-generic-initramfs`,
+  then rebuild a kernel's generic image with `xbps-reconfigure -f <kernel package>`.
+
 ## [2.6.0] - 2026-11-29
 
 A minor release: a plain install's initramfs is built for the machine it

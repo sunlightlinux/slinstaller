@@ -118,7 +118,7 @@ pre-install hooks → partition → mount → bind /proc,/sys,/dev
 | **Swap** | a swap partition, or a swap file (`swapFileSize`) |
 | **Base system** | `xbps-install` from a repository, with the signing keys and a chrooted reconfigure |
 | **Bootloader** | GRUB for UEFI (`grub-install` + `grub-mkconfig`), kernel arguments from the config |
-| **Initramfs** | dracut, built for the machine (hostonly) for a plain root, with the generic image kept and its own boot entry; an encrypted, LVM or RAID root keeps the generic one; `initramfs: generic` opts out (since 2.6.0) |
+| **Initramfs** | dracut, built for the machine (hostonly) for a plain root, with a generic image (no graphics drivers, about 49 MB) and its own boot entry; an encrypted, LVM or RAID root keeps the generic one; `initramfs: generic` opts out (since 2.6.0) |
 | **Kernel settings** | command-line profiles, console log level, CPU governor and P-State mode, kdump reservation — see [Kernel settings](doc/config.md#kernel-settings) |
 | **First boot** | hostname, timezone, console keymap, locale, user accounts (with `wheel` sudo for admins and SSH keys) |
 | **Network** | `dhcpcd` (DHCP by default; static interfaces become `/etc/dhcpcd.conf` stanzas) |

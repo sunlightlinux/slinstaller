@@ -211,7 +211,7 @@ func assemble(a assembly) *config.Config {
 	}
 
 	children := []*config.Media{
-		{Name: part(), Type: "part", FsType: "vfat", Mountpoint: "/boot", Size: "512M"},
+		{Name: part(), Type: "part", FsType: "vfat", Mountpoint: "/boot", Size: storage.DefaultESPSize},
 	}
 	if a.Swap == "partition" {
 		children = append(children, &config.Media{Name: part(), Type: "part", FsType: "swap", Size: a.SwapSize})
