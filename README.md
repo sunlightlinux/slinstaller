@@ -1,5 +1,12 @@
 # slinstaller
 
+[![Tests](https://github.com/sunlightlinux/slinstaller/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/sunlightlinux/slinstaller/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/tag/sunlightlinux/slinstaller?sort=semver&label=release)](CHANGELOG.md)
+[![Go](https://img.shields.io/github/go-mod/go-version/sunlightlinux/slinstaller)](go.mod)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+<sub>Part of **[Sunlight Linux](https://github.com/sunlightlinux)** · [slinit](https://github.com/sunlightlinux/slinit) · [slpam](https://github.com/sunlightlinux/slpam) · **slinstaller** · [slkernel](https://github.com/sunlightlinux/slkernel) · [slpkgs](https://github.com/sunlightlinux/slpkgs) · [sldocs](https://github.com/sunlightlinux/sldocs) · [slmanifests](https://github.com/sunlightlinux/slmanifests)</sub>
+
 **The system installer for Sunlight Linux, written in Go.** It runs as
 root from a UEFI-booted live medium, partitions the target disk, installs
 the base system with xbps, sets up GRUB for UEFI and configures a first
@@ -7,8 +14,8 @@ boot under [slinit](https://github.com/sunlightlinux/slinit).
 
 | Project | Details |
 |---|---|
-| **Latest release** | v2.6.0 (2026-11-29), a git tag — see [CHANGELOG.md](CHANGELOG.md) |
-| **Verified so far** | Unit suite (95% coverage floor), fuzzing, whole installs in a user namespace with stand-in tools, and the partition and mount stages on real loop devices — see [Testing](#testing). Manual installs, booted afterwards: in a VM under UEFI, done routinely, including with 2.3.x; and on bare metal, an Intel NUC7i5BNH installed from a USB stick with v2.1.0 on 2026-11-21, which boots slinit as PID 1. These are the maintainer's runs, not recorded per release in this repository; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say no VM install was made before each was cut |
+| **Latest release** | v2.6.0 (2026-11-29) — see [CHANGELOG.md](CHANGELOG.md) |
+| **Verified so far** | Unit, fuzz, user-namespace and loop-device suites in CI; manual UEFI installs in a VM and on bare metal (Intel NUC) — see [Testing](#testing) |
 | **Stability** | [STABILITY.md](STABILITY.md) — early bootstrap: flags, output and Go packages may change; the one contract is reading clr-installer's config format |
 | **Requires** | Go 1.25+ to build (`go.mod` names `toolchain go1.27.4`, the one CI builds and tests with); to run: root, UEFI firmware, and the tools listed in [doc/packaging.md](doc/packaging.md) |
 | **License** | [Apache 2.0](LICENSE) |
@@ -178,7 +185,8 @@ sudo tests/loop/run.sh ./slinstaller     # partition and mount stages on loop de
 | Fuzzing | 15 targets that check properties, 20 s each in CI | `Fuzz*` in `pkg/`, `cmd/` |
 | Loop devices | Partitioning, `--discover`, shrinking ext4/ntfs/btrfs with data intact, btrfs subvolumes, a partitioned RAID 1 | [tests/loop](tests/loop) |
 | Dry run | Every demo config, and a `--template` config, still plans | CI `dry-run` job |
-| VM install | GRUB, a real `xbps-install`, the first boot — the only test of what follows the mount. Manual, not in CI; run routinely by the maintainer, including with 2.3.x, but not recorded per release | [demo/vm](demo/vm) |
+| VM install | GRUB, a real `xbps-install`, the first boot — the only test of what follows the mount. Manual, not in CI; run routinely by the maintainer, including with 2.3.x, but not recorded per release; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say no VM install was made before each was cut | [demo/vm](demo/vm) |
+| Bare metal | An Intel NUC7i5BNH installed from a USB stick with v2.1.0 on 2026-11-21, which boots slinit as PID 1. Manual, a maintainer's run, not repeated per release | — |
 
 [tests/README.md](tests/README.md) describes each CI job.
 
