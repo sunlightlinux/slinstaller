@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-01
+
+A minor release: a new config key, `networkManager`, installs a system
+on NetworkManager with the live system's Wi-Fi. An unchanged config
+installs what it did; the full-screen installer turns the key on by
+itself when the live system runs NetworkManager, as the live KDE medium
+does.
+
 ### Added
 
 - **`networkManager: true` installs a system on NetworkManager, with the
