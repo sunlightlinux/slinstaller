@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-01
+
+A minor release: the boot menu's generic initramfs is generic, and a
+quarter of the size the kernel hook made it, and the layouts slinstaller
+writes itself have a 1G ESP. An unchanged config notices the first: one
+more dracut run at install and a 49 MB generic image (see *Changes a
+config may notice*); a config's own ESP size is kept.
+
 ### Changed
 
 - **The generic initramfs is generic, and four times smaller than a
