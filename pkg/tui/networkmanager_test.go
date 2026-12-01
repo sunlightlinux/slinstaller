@@ -9,7 +9,10 @@ import (
 // The tests must not follow the machine they run on: a developer's host
 // running NetworkManager would turn networkManager on in every config the
 // tests build. They start with no NetworkManager; the test below sets one.
-func init() { liveNMRunDir = "/nonexistent/NetworkManager" }
+func init() {
+	liveNMRunDir = "/nonexistent/NetworkManager"
+	liveDesktopBin = "/nonexistent/plasmashell"
+}
 
 func TestLiveRunsNetworkManager(t *testing.T) {
 	old := liveNMRunDir

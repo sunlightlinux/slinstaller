@@ -2354,7 +2354,7 @@ func (in *installer) network() error {
 		// The config's services, so a daemon whose package does not
 		// enable it (docker) starts at boot. One the target lacks is a
 		// warning, as sshd is: the bootloader is already in place.
-		for _, name := range in.cfg.Services {
+		for _, name := range in.cfg.AllServices() {
 			if err := system.EnableSlinitService(in.opts.Root, name); errors.Is(err, fs.ErrNotExist) {
 				if in.opts.Log != nil {
 					fmt.Fprintf(in.opts.Log, "warning: the target has no %s service; it is not enabled\n", name)
@@ -2364,18 +2364,24 @@ func (in *installer) network() error {
 			}
 		}
 		// NetworkManager in place of dhcpcd, with the live Wi-Fi profiles.
-		if in.cfg.NetworkManager {
+		if in.cfg.UsesNetworkManager() {
 			if err := in.networkManager(); err != nil {
+				return err
+			}
+		}
+		// A desktop edition's display manager theme and sound server.
+		if in.cfg.EditionInfo().Desktop {
+			if err := in.desktop(); err != nil {
 				return err
 			}
 		}
 		return system.AutoUpdate(in.opts.Root, in.cfg.AutoUpdates())
 	}
 	// services: names slinit services; a runit target has none of them.
-	if len(in.cfg.Services) > 0 && in.opts.Log != nil {
-		fmt.Fprintf(in.opts.Log, "warning: the target does not boot slinit; services (%s) are not enabled\n", strings.Join(in.cfg.Services, ", "))
+	if svcs := in.cfg.AllServices(); len(svcs) > 0 && in.opts.Log != nil {
+		fmt.Fprintf(in.opts.Log, "warning: the target does not boot slinit; services (%s) are not enabled\n", strings.Join(svcs, ", "))
 	}
-	if in.cfg.NetworkManager {
+	if in.cfg.UsesNetworkManager() {
 		in.warnf("the target does not boot slinit; networkManager is not set up and dhcpcd is used")
 	}
 	return system.EnableService(in.opts.Root, "dhcpcd")

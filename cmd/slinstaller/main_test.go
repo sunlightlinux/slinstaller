@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -262,5 +263,38 @@ func TestSeedSunlightKeyNoLiveDir(t *testing.T) {
 	defer os.RemoveAll(dir)
 	if _, err := os.Stat(filepath.Join(dir, sunlightKeyFile)); err != nil {
 		t.Errorf("Sunlight key not seeded without a live dir: %v", err)
+	}
+}
+
+func TestInstallPackagesEdition(t *testing.T) {
+	cfg := plainConfig()
+	plan, err := cfg.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := installPackages(defaultPackages, plan, cfg)
+	if strings.Contains(strings.Join(base, " "), "plasma") || slices.Contains(base, "NetworkManager") {
+		t.Errorf("minimal server: %v", base)
+	}
+
+	cfg.Edition = config.EditionKDEMinimal
+	cfg.Packages = []string{"firefox", "sddm"}
+	kde := installPackages(defaultPackages, plan, cfg)
+	for _, p := range []string{"sunlight-base", "plasma-desktop", "sddm", "pipewire", "NetworkManager", "firefox"} {
+		if !slices.Contains(kde, p) {
+			t.Errorf("kde-minimal lacks %s: %v", p, kde)
+		}
+	}
+	seen := map[string]bool{}
+	for _, p := range kde {
+		if seen[p] {
+			t.Errorf("%s twice: %v", p, kde)
+		}
+		seen[p] = true
+	}
+
+	cfg.Edition, cfg.Packages = config.EditionServer, nil
+	if srv := installPackages(defaultPackages, plan, cfg); !slices.Contains(srv, "smartmontools") || slices.Contains(srv, "NetworkManager") {
+		t.Errorf("server: %v", srv)
 	}
 }

@@ -546,13 +546,13 @@ func TestHubScrollbar(t *testing.T) {
 		t.Errorf("last section not visible after scrolling down:\n%s", plain(m.View()))
 	}
 
-	// The Required tab now also holds Kernel Command Line, so its six sections
-	// no longer all fit the 80x24 dialog: the first five show at the top and
-	// Kernel Command Line scrolls into view at the bottom. Telemetry, clr's own
-	// sixth, is still left out: Sunlight collects none.
+	// The Required tab also holds Edition and Kernel Command Line, so its
+	// seven sections do not all fit the 80x24 dialog: the first five show
+	// at the top and the rest scroll into view at the bottom. Telemetry,
+	// clr's own sixth, is still left out: Sunlight collects none.
 	req := size(newModel(oneDisk()))
 	reqV := plain(req.View())
-	for _, sec := range []section{secTimezone, secLanguage, secKeyboard, secMedia, secUser} {
+	for _, sec := range []section{secTimezone, secLanguage, secKeyboard, secEdition, secMedia} {
 		if !strings.Contains(reqV, sectionLabels[sec]) {
 			t.Errorf("%q not visible at the top of the Required tab:\n%s", sectionLabels[sec], reqV)
 		}

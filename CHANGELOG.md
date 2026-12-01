@@ -10,6 +10,20 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- **Editions: Minimal Server, Server and Minimal KDE.** A new config key,
+  `edition`, and a *Choose Edition* page in the full-screen installer
+  laid out as Ubuntu Server's *type of installation*, each edition with
+  what it installs under it. `minimal-server`, the default, installs
+  what slinstaller always has; `server` adds the tools a server is run
+  with (editors, monitoring and tracing, storage, network, all
+  firmware); `kde-minimal` installs a Plasma desktop with SDDM on
+  NetworkManager with PipeWire sound and all firmware, enables `sddm`
+  and `polkitd`, and sets SDDM's theme and PipeWire up. The installer
+  starts on `kde-minimal` on the KDE live medium. An unchanged config
+  installs what it did.
+
 ## [2.8.0] - 2026-12-01
 
 A minor release: a new config key, `networkManager`, installs a system

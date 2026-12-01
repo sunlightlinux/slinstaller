@@ -159,6 +159,9 @@ func (m model) buildConfig() (*config.Config, error) {
 	// installed system its network, Wi-Fi included, unless interfaces were
 	// set here: those are dhcpcd's, which NetworkManager would replace.
 	cfg.NetworkManager = len(cfg.NetworkInterfaces) == 0 && liveRunsNetworkManager()
+	if m.edition != config.EditionMinimalServer {
+		cfg.Edition = m.edition
+	}
 	return cfg, nil
 }
 
@@ -211,6 +214,7 @@ const (
 	secKdump
 	secIntelPstate
 	secGovernor
+	secEdition
 	sectionCount
 )
 
@@ -239,6 +243,7 @@ var sectionLabels = [sectionCount]string{
 	secKdump:       "Crash Dump (kdump)",
 	secIntelPstate: "Intel P-State Driver",
 	secGovernor:    "CPU Frequency Governor",
+	secEdition:     "Choose Edition",
 }
 
 var sectionTitles = [sectionCount]string{
@@ -262,6 +267,7 @@ var sectionTitles = [sectionCount]string{
 	secKdump:       "Configure Crash Dump (kdump)",
 	secIntelPstate: "Select Intel P-State Driver Mode",
 	secGovernor:    "Select CPU Frequency Governor",
+	secEdition:     "Select the Sunlight Linux Edition",
 }
 
 type view int
@@ -391,6 +397,9 @@ type model struct {
 	// cursor over them.
 	bundleChecked []bool
 
+	// edition is the chosen edition's name (config.Editions).
+	edition string
+
 	// undo holds a section's values as they were when it was opened, put
 	// back when it is left with Esc or Cancel: a two-step form kept its
 	// first step, picking Custom wiped the profile's arguments, and ticks
@@ -461,6 +470,7 @@ func newModel(disks []blockdev.Device) model {
 		kernelArgs:    kernelProfileByName(defaultKernelProfile).args,
 		logLevel:      -1,       // console log level unset: keep the kernel default
 		amdPstate:     "active", // AMD RT/telco default: hardware-managed P-states
+		edition:       liveEdition(),
 	}
 }
 
@@ -740,4 +750,24 @@ var liveNMRunDir = "/run/NetworkManager"
 func liveRunsNetworkManager() bool {
 	fi, err := os.Stat(liveNMRunDir)
 	return err == nil && fi.IsDir()
+}
+
+// liveDesktopBin is Plasma's shell: a live system that has it is the KDE
+// live medium, whose installs default to the KDE edition. Tests point it
+// elsewhere.
+var liveDesktopBin = "/usr/bin/plasmashell"
+
+// liveEdition is the edition an install starts with: the one the live
+// system is, so installing from the KDE live medium installs KDE.
+func liveEdition() string {
+	if _, err := os.Stat(liveDesktopBin); err == nil {
+		return config.EditionKDEMinimal
+	}
+	return config.EditionMinimalServer
+}
+
+// editionTitle is how an edition reads in the hub.
+func editionTitle(name string) string {
+	e, _ := config.LookupEdition(name)
+	return e.Title
 }

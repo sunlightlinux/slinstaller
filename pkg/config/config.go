@@ -160,6 +160,13 @@ type Config struct {
 	// networkInterfaces, which configure dhcpcd. A Sunlight extension.
 	NetworkManager bool `yaml:"networkManager,omitempty"`
 
+	// Edition is what the installed system is for: minimal-server (the
+	// default, the base system alone), server (plus the tools a server is
+	// run with) or kde-minimal (a Plasma desktop on NetworkManager). Its
+	// packages and services come on top of packages and services. A
+	// Sunlight extension; see Editions.
+	Edition string `yaml:"edition,omitempty"`
+
 	// AutoUpdate keeps the installed system updated from its xbps
 	// repositories once a day (clr-installer's autoUpdate, which leaves
 	// swupd's update timer on or turns it off). Unset means on, as in
@@ -1566,6 +1573,11 @@ func (c *Config) Validate() error {
 		}
 	}
 
+	if ed, ok := LookupEdition(c.Edition); !ok {
+		add("edition: %q is not one of %v", c.Edition, EditionNames())
+	} else if ed.NetworkManager && len(c.NetworkInterfaces) > 0 {
+		add("edition: %s runs NetworkManager, and networkInterfaces configure dhcpcd, which NetworkManager replaces; set the interfaces up in NetworkManager instead", c.Edition)
+	}
 	if c.NetworkManager && len(c.NetworkInterfaces) > 0 {
 		add("networkManager: networkInterfaces configure dhcpcd, which NetworkManager replaces; set the interfaces up in NetworkManager instead")
 	}

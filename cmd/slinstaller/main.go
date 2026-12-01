@@ -662,43 +662,7 @@ restart:
 	if !cfg.Offline {
 		extraRepos = append(extraRepos, targetRepos...)
 	}
-	var packages []string
-	seen := map[string]bool{}
-	addPkg := func(p string) {
-		if p = strings.TrimSpace(p); p != "" && !seen[p] {
-			seen[p] = true
-			packages = append(packages, p)
-		}
-	}
-	for _, p := range strings.Split(pkgs, ",") {
-		addPkg(p)
-	}
-	// The installed system needs the tools for the filesystems and
-	// features the layout uses, or it cannot fsck/mount/assemble them at
-	// boot. (ext4's e2fsprogs and vfat's dosfstools are in base-system.)
-	for _, p := range layoutPackages(plan) {
-		addPkg(p)
-	}
-	if cfg.Bootloader != nil && cfg.Bootloader.ProbeOtherOS {
-		addPkg("os-prober")
-	}
-	// networkManager: the network is NetworkManager's on the target.
-	if cfg.NetworkManager {
-		addPkg("NetworkManager")
-	}
-	// Bonds, VLANs and bridges are made at boot with ip(8).
-	for _, ni := range cfg.NetworkInterfaces {
-		if ni != nil && (ni.Bond != nil || ni.VLAN != nil || ni.Bridge != nil) {
-			addPkg("iproute2")
-			break
-		}
-	}
-	// The configured kernel (clr's kernel-native/kernel-lts → linux/linux-lts)
-	// and any extra packages the config asks for.
-	addPkg(cfg.KernelPackage())
-	for _, p := range cfg.Packages {
-		addPkg(p)
-	}
+	packages := installPackages(pkgs, plan, cfg)
 	localRepos := presentRepos(strings.Split(localRepo, ","))
 
 	// From an image nothing is fetched or installed as packages: the image
@@ -2054,4 +2018,53 @@ func seedSunlightKey(liveKeys string) (string, error) {
 		return "", err
 	}
 	return dir, nil
+}
+
+// installPackages is the target's package set: the base packages (--packages),
+// what the layout needs, os-prober, the edition's packages, NetworkManager,
+// iproute2 for bonds, VLANs and bridges, the kernel and the config's own
+// packages, each once and in that order.
+func installPackages(pkgs string, plan *storage.Plan, cfg *config.Config) []string {
+	var packages []string
+	seen := map[string]bool{}
+	addPkg := func(p string) {
+		if p = strings.TrimSpace(p); p != "" && !seen[p] {
+			seen[p] = true
+			packages = append(packages, p)
+		}
+	}
+	for _, p := range strings.Split(pkgs, ",") {
+		addPkg(p)
+	}
+	// The installed system needs the tools for the filesystems and
+	// features the layout uses, or it cannot fsck/mount/assemble them at
+	// boot. (ext4's e2fsprogs and vfat's dosfstools are in base-system.)
+	for _, p := range layoutPackages(plan) {
+		addPkg(p)
+	}
+	if cfg.Bootloader != nil && cfg.Bootloader.ProbeOtherOS {
+		addPkg("os-prober")
+	}
+	// The edition's packages: a server's tools, or a desktop.
+	for _, p := range cfg.EditionInfo().Packages {
+		addPkg(p)
+	}
+	// networkManager: the network is NetworkManager's on the target.
+	if cfg.UsesNetworkManager() {
+		addPkg("NetworkManager")
+	}
+	// Bonds, VLANs and bridges are made at boot with ip(8).
+	for _, ni := range cfg.NetworkInterfaces {
+		if ni != nil && (ni.Bond != nil || ni.VLAN != nil || ni.Bridge != nil) {
+			addPkg("iproute2")
+			break
+		}
+	}
+	// The configured kernel (clr's kernel-native/kernel-lts → linux/linux-lts)
+	// and any extra packages the config asks for.
+	addPkg(cfg.KernelPackage())
+	for _, p := range cfg.Packages {
+		addPkg(p)
+	}
+	return packages
 }

@@ -147,6 +147,7 @@ write-files:
 services: [docker]        # slinit services enabled in the target
 initramfs: hostonly       # or generic; hostonly is the default
 networkManager: true      # NetworkManager in place of dhcpcd, live Wi-Fi carried over
+edition: server           # minimal-server (default), server or kde-minimal
 ```
 
 - **`match`** names the disk by what does not change between boots. Exactly
@@ -165,6 +166,28 @@ networkManager: true      # NetworkManager in place of dhcpcd, live Wi-Fi carrie
   config is refused before any disk is touched. A service the target has no
   file for is a warning, not a failure; on a target that boots runit the
   key is ignored, with a warning. sshd is enabled without being named.
+- **`edition`** is what the installed system is for, the way Ubuntu
+  Server's installer asks for its base:
+  - `minimal-server` (the default): the base system alone
+    (`sunlight-base`: slinit, OpenSSH, chrony, cronie, dhcpcd,
+    wpa_supplicant, xbps and the core tools);
+  - `server`: that plus the tools a server is run with: editors and shell
+    helpers (vim, nano, tmux, screen, bash-completion, jq), fetching
+    (curl, wget, git, rsync), monitoring and tracing (htop, lsof, lshw,
+    strace, sysstat, lm_sensors), storage (cryptsetup, lvm2, mdadm,
+    parted, gptfdisk, smartmontools, nvme-cli, hdparm, exfat and NTFS),
+    network (nftables, tcpdump, mtr, bind-utils) and `linux-firmware`;
+  - `kde-minimal`: a Plasma desktop (Wayland) with SDDM, Konsole,
+    Dolphin, plasma-nm and plasma-pa, PipeWire with WirePlumber, Mesa
+    and `linux-firmware`. It implies `networkManager`, enables `sddm` and
+    `polkitd`, gives SDDM the Breeze theme and sets PipeWire up as Void
+    documents it (started in the session, WirePlumber and its PulseAudio
+    server started by it, ALSA through it). It cannot be combined with
+    `networkInterfaces`.
+
+  The edition's packages and services come on top of `packages` and
+  `services`. The full-screen installer asks for it under *Choose
+  Edition*, and starts on `kde-minimal` on the KDE live medium.
 - **`networkManager`** makes NetworkManager the installed system's
   network instead of dhcpcd: the `NetworkManager` package is installed
   and its slinit service enabled, dhcpcd is kept from starting (with

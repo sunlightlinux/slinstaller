@@ -400,7 +400,7 @@ func (m model) visibleSections(tab int) []section {
 		}
 		return append(adv, secMirror, secAutoUpdate, secSaveConfig)
 	}
-	return []section{secTimezone, secLanguage, secKeyboard, secMedia, secUser, secKernelArgs}
+	return []section{secTimezone, secLanguage, secKeyboard, secEdition, secMedia, secUser, secKernelArgs}
 }
 
 func (m model) updateHub(key tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -493,6 +493,11 @@ func (m model) openSection(s section) (tea.Model, tea.Cmd) {
 		m.view = viewSectionChoice
 		m.choices = kernelOptions
 		m.edCursor = indexOf(kernelOptions, m.kernel)
+		return m, nil
+	case secEdition:
+		m.view = viewSectionChoice
+		m.choices = config.EditionNames()
+		m.edCursor = max(indexOf(m.choices, m.edition), 0)
 		return m, nil
 	case secTimezone:
 		if items := system.ListTimezones(); len(items) > 0 {
@@ -772,6 +777,8 @@ func (m model) sectionValue(s section) string {
 			return "Select desired kernel"
 		}
 		return kernelLabel(m.kernel)
+	case secEdition:
+		return editionTitle(m.edition)
 	case secMirror:
 		if strings.TrimSpace(m.mirror) == "" {
 			return "No swupd mirror set"
@@ -886,6 +893,8 @@ func (m model) updateSectionChoice(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 				_, vals := m.governorChoices()
 				m.governor = valueAt(vals, m.edCursor)
 				m.resyncProfileArgs()
+			case secEdition:
+				m.edition = m.choices[m.edCursor]
 			default: // kernel
 				m.kernel = m.choices[m.edCursor]
 			}
@@ -1049,6 +1058,9 @@ func (m model) choiceView() string {
 	if len(choiceBlurb(m.editing)) > 0 {
 		body = append(body, lineBG.Width(w).Render(""))
 	}
+	if m.editing == secEdition {
+		return m.screen(append(body, m.editionRows(w)...), "[Up/Down] move · [Enter] select · [Esc] back")
+	}
 	var rows []string
 	for i, c := range m.choices {
 		label := c
@@ -1059,6 +1071,26 @@ func (m model) choiceView() string {
 	}
 	body = append(body, windowLines(rows, m.edCursor, m.edCursor, m.bodyBudget(0)-linesHeight(body), w)...)
 	return m.screen(body, "[Up/Down] move · [Enter] select · [Esc] back")
+}
+
+// editionRows lays the editions out the way Ubuntu Server's installer lays
+// out its bases: a radio button and the title, the chosen one marked (X),
+// and under each what it installs, so they can be compared at a glance.
+func (m model) editionRows(w int) []string {
+	out := []string{lineBG.Width(w).Render("  Choose the base for the installation."), lineBG.Width(w).Render("")}
+	for i, name := range m.choices {
+		mark := "( )"
+		if name == m.edition {
+			mark = "(X)"
+		}
+		e, _ := config.LookupEdition(name)
+		out = append(out, row(w, i == m.edCursor, mark+" "+e.Title))
+		for _, line := range wrapWords(e.Desc, w-10, 4) {
+			out = append(out, footer.Width(w).Render("      "+line))
+		}
+		out = append(out, lineBG.Width(w).Render(""))
+	}
+	return out
 }
 
 // choiceBlurb is the explanatory text shown above a choice page, for the
