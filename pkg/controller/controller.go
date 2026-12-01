@@ -920,6 +920,20 @@ func hasAccount(root, login string) bool {
 	return false
 }
 
+// hasGroup reports whether the target has the group.
+func hasGroup(root, group string) bool {
+	data, err := os.ReadFile(filepath.Join(root, "etc", "group"))
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, group+":") {
+			return true
+		}
+	}
+	return false
+}
+
 // holds reports whether the file at path already contains text — what a
 // stage run a second time, on resuming, has already written there.
 func holds(path, text string) bool {
@@ -2054,6 +2068,16 @@ func (in *installer) firstBoot() error {
 		}
 	}
 
+	// The edition's groups, those the target has: useradd fails outright
+	// on a group that does not exist, and with it the account.
+	var groups []string
+	for _, g := range in.cfg.EditionInfo().UserGroups {
+		if hasGroup(root, g) {
+			groups = append(groups, g)
+		} else {
+			in.warnf("the target has no %s group; its users are not added to it", g)
+		}
+	}
 	anyAdmin := false
 	for _, cu := range in.cfg.Users {
 		if cu == nil || cu.Login == "" {
@@ -2067,6 +2091,7 @@ func (in *installer) firstBoot() error {
 			FullName:     cu.UserName,
 			PasswordHash: cu.Password,
 			Admin:        cu.Admin,
+			Groups:       groups,
 			SSHKeys:      cu.SSHKeys,
 		}
 		// An account the first attempt already made is not made again; one

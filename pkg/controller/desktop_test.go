@@ -23,7 +23,7 @@ func kdeTarget(t *testing.T, soundFiles ...string) (*installer, *bytes.Buffer) {
 	var r recorder
 	in := stagedInstaller(t, cfg, &r)
 	dir := mkTarget(t, in, "usr", "lib", "slinit.d")
-	for _, s := range []string{"boot", "sshd", "dhcpcd", "NetworkManager", "polkitd", "sddm"} {
+	for _, s := range []string{"boot", "sshd", "dhcpcd", "NetworkManager", "polkitd", "sddm", "bluetoothd"} {
 		os.WriteFile(filepath.Join(dir, s), []byte("type = internal\n"), 0o644)
 	}
 	for _, f := range soundFiles {
@@ -52,7 +52,7 @@ func TestKDEEditionTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := in.opts.Root
-	for _, svc := range []string{"sddm", "polkitd", "NetworkManager", "sshd"} {
+	for _, svc := range []string{"sddm", "polkitd", "bluetoothd", "NetworkManager", "sshd"} {
 		if dst, err := os.Readlink(filepath.Join(root, "etc/slinit.d/boot.d", svc)); err != nil || dst != "/usr/lib/slinit.d/"+svc {
 			t.Errorf("%s not enabled: %q %v", svc, dst, err)
 		}
@@ -114,7 +114,49 @@ func TestKDEEditionOnRunitTarget(t *testing.T) {
 	var log bytes.Buffer
 	in.opts.Log = &log
 	in.network()
-	if !strings.Contains(log.String(), "services (polkitd, sddm) are not enabled") {
+	if !strings.Contains(log.String(), "services (polkitd, sddm, bluetoothd) are not enabled") {
 		t.Errorf("log = %q", log.String())
+	}
+}
+
+// The KDE edition's users join the bluetooth group, so bluez's D-Bus
+// policy lets their session use Bluetooth; a target without the group
+// (useradd would fail on it) gets a warning and the account without it.
+func TestKDEEditionUserGroups(t *testing.T) {
+	for _, withGroup := range []bool{true, false} {
+		cfg := twoPartConfig()
+		cfg.Edition = config.EditionKDEMinimal
+		cfg.Users = []*config.User{{Login: "ion", Password: "$6$x", Admin: true}}
+		var r recorder
+		in := stagedInstaller(t, cfg, &r)
+		var log bytes.Buffer
+		in.opts.Log = &log
+		group := "root:x:0:\nwheel:x:4:\n"
+		if withGroup {
+			group += "bluetooth:x:988:\n"
+		}
+		os.WriteFile(filepath.Join(mkTarget(t, in, "etc"), "group"), []byte(group), 0o644)
+		if err := in.firstBoot(); err != nil {
+			t.Fatal(err)
+		}
+		add := ""
+		for _, line := range strings.Split(r.flat(), "\n") {
+			if strings.Contains(line, "useradd") {
+				add = line
+			}
+		}
+		if got := strings.Contains(add, "bluetooth"); got != withGroup {
+			t.Errorf("group in the target %v: useradd = %q", withGroup, add)
+		}
+		if warned := strings.Contains(log.String(), "no bluetooth group"); warned == withGroup {
+			t.Errorf("group in the target %v: log = %q", withGroup, log.String())
+		}
+	}
+	// A group whose name merely starts the same is another group.
+	root := t.TempDir()
+	os.MkdirAll(filepath.Join(root, "etc"), 0o755)
+	os.WriteFile(filepath.Join(root, "etc", "group"), []byte("bluetoothx:x:1:\n"), 0o644)
+	if hasGroup(root, "bluetooth") || hasGroup(t.TempDir(), "bluetooth") {
+		t.Error("hasGroup")
 	}
 }

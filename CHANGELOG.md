@@ -10,6 +10,17 @@ change.
 
 ## [Unreleased]
 
+### Changed
+
+- **Minimal KDE is a usable desktop, not just Plasma's shell.** It adds
+  About this System (kinfocenter), the GTK theme and disk health pages,
+  the system monitor, Spectacle, Ark, KWrite, Gwenview, Okular, Firefox
+  and Bluetooth: bluez and bluedevil, `bluetoothd` enabled, and the
+  config's users in the `bluetooth` group, which bluez's D-Bus policy
+  requires. A target without that group (useradd fails on a group that
+  does not exist) gets a warning and the accounts without it. Found
+  installing it: Settings had no About page.
+
 ## [2.9.0] - 2026-12-01
 
 A minor release: editions. An install is chosen as Minimal Server (the

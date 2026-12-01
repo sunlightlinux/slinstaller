@@ -19,6 +19,10 @@ type Edition struct {
 	// Services are slinit services enabled in the target, as the config's
 	// services are.
 	Services []string
+	// UserGroups are groups the config's users join: what the edition's
+	// services let only their members use (bluez's D-Bus policy lets the
+	// bluetooth group talk to bluetoothd).
+	UserGroups []string
 	// NetworkManager is the edition's network: networkManager is implied.
 	NetworkManager bool
 	// Desktop is a graphical edition: the installer sets up its display
@@ -61,9 +65,9 @@ var Editions = []Edition{
 	{
 		Name:  EditionKDEMinimal,
 		Title: "Sunlight Linux Minimal KDE",
-		Desc: "A Plasma desktop (Wayland) with SDDM, Konsole and Dolphin, " +
-			"NetworkManager for wired and Wi-Fi, PipeWire sound, and all " +
-			"firmware for laptops. No applications beyond those.",
+		Desc: "A Plasma desktop (Wayland) with SDDM, NetworkManager for wired " +
+			"and Wi-Fi, Bluetooth, PipeWire sound, Firefox, Konsole, Dolphin, " +
+			"an editor and viewers for images and PDFs, and all firmware.",
 		Packages: []string{
 			"plasma-desktop", "kwin", "sddm", "sddm-kcm", "breeze",
 			"konsole", "dolphin", "kscreen", "powerdevil",
@@ -71,9 +75,21 @@ var Editions = []Edition{
 			// The SDDM greeter runs on X.
 			"xorg-minimal", "xorg-fonts", "mesa-dri",
 			"pipewire", "wireplumber", "alsa-pipewire",
+			// Settings pages and small tools: About this System, the GTK
+			// theme, disk health, the system monitor, screenshots,
+			// archives and a text editor.
+			"kinfocenter", "kde-gtk-config", "plasma-disks", "plasma-systemmonitor",
+			"spectacle", "ark", "kwrite",
+			// Viewers: images and PDFs.
+			"gwenview", "okular",
+			// A browser.
+			"firefox",
+			// Bluetooth, with Plasma's applet.
+			"bluez", "bluedevil",
 			"linux-firmware",
 		},
-		Services:       []string{"polkitd", "sddm"},
+		Services:       []string{"polkitd", "sddm", "bluetoothd"},
+		UserGroups:     []string{"bluetooth"},
 		NetworkManager: true,
 		Desktop:        true,
 	},

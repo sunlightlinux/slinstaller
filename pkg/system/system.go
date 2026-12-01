@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -689,15 +690,33 @@ type User struct {
 	PasswordHash string // a crypt(3) hash, or "" for no password
 	Shell        string // "" leaves useradd's default
 	Admin        bool   // added to the wheel group
-	SSHKeys      []string
+	// Groups are further groups the account joins (an edition's: a
+	// desktop's bluetooth), after wheel.
+	Groups  []string
+	SSHKeys []string
+}
+
+// groups is the account's supplementary groups: wheel for an admin, then
+// Groups, each once; "" for none.
+func (u User) groups() string {
+	var gs []string
+	if u.Admin {
+		gs = append(gs, "wheel")
+	}
+	for _, g := range u.Groups {
+		if g != "" && !slices.Contains(gs, g) {
+			gs = append(gs, g)
+		}
+	}
+	return strings.Join(gs, ",")
 }
 
 // AddCommand returns the chrooted useradd command that creates the user.
 // The password is passed as its crypt hash via -p, never in the clear.
 func (u User) AddCommand(root string) []string {
 	args := []string{"chroot", root, "useradd", "-m"}
-	if u.Admin {
-		args = append(args, "-G", "wheel")
+	if g := u.groups(); g != "" {
+		args = append(args, "-G", g)
 	}
 	if u.Shell != "" {
 		args = append(args, "-s", u.Shell)
@@ -717,8 +736,8 @@ func (u User) AddCommand(root string) []string {
 // nil when there is nothing to give.
 func (u User) ModCommand(root string) []string {
 	args := []string{"chroot", root, "usermod"}
-	if u.Admin {
-		args = append(args, "-a", "-G", "wheel")
+	if g := u.groups(); g != "" {
+		args = append(args, "-a", "-G", g)
 	}
 	if u.Shell != "" {
 		args = append(args, "-s", u.Shell)

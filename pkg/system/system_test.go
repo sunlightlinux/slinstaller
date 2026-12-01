@@ -56,6 +56,18 @@ func TestUserAddCommand(t *testing.T) {
 		t.Errorf("AddCommand =\n  %s\nwant\n  %s", got, want)
 	}
 
+	// Further groups follow wheel, each once; a plain user gets them alone.
+	u.Groups = []string{"bluetooth", "wheel", ""}
+	if got := strings.Join(u.AddCommand("/mnt"), " "); !strings.Contains(got, " -G wheel,bluetooth ") {
+		t.Errorf("AddCommand with groups = %s", got)
+	}
+	if got := strings.Join(u.ModCommand("/mnt"), " "); !strings.Contains(got, " -a -G wheel,bluetooth ") {
+		t.Errorf("ModCommand with groups = %s", got)
+	}
+	if got := strings.Join(User{Login: "guest", Groups: []string{"bluetooth"}}.AddCommand("/mnt"), " "); !strings.Contains(got, " -G bluetooth ") {
+		t.Errorf("plain user with a group = %s", got)
+	}
+
 	// Plain user, no password: no -p, no wheel.
 	plain := strings.Join(User{Login: "guest"}.AddCommand("/mnt"), " ")
 	if strings.Contains(plain, "-p") || strings.Contains(plain, "wheel") {
