@@ -151,6 +151,15 @@ type Config struct {
 	// the first boot.
 	CopyNetwork bool `yaml:"copyNetwork,omitempty"`
 
+	// NetworkManager makes NetworkManager the installed system's network
+	// in place of dhcpcd: it is installed and enabled, dhcpcd is kept from
+	// starting, and the live system's NetworkManager profiles (its Wi-Fi
+	// networks and their passwords) are copied over, so a laptop installed
+	// over Wi-Fi comes up on it. The full-screen installer sets it when the
+	// live system runs NetworkManager. It cannot be combined with
+	// networkInterfaces, which configure dhcpcd. A Sunlight extension.
+	NetworkManager bool `yaml:"networkManager,omitempty"`
+
 	// AutoUpdate keeps the installed system updated from its xbps
 	// repositories once a day (clr-installer's autoUpdate, which leaves
 	// swupd's update timer on or turns it off). Unset means on, as in
@@ -1555,6 +1564,10 @@ func (c *Config) Validate() error {
 		if _, err := w.Mode(); err != nil {
 			add("write-files: %s: %v", w.Path, err)
 		}
+	}
+
+	if c.NetworkManager && len(c.NetworkInterfaces) > 0 {
+		add("networkManager: networkInterfaces configure dhcpcd, which NetworkManager replaces; set the interfaces up in NetworkManager instead")
 	}
 
 	switch c.Initramfs {

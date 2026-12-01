@@ -146,6 +146,7 @@ write-files:
 - { path: /etc/motd, content: "Welcome.\n", permissions: "0644" }
 services: [docker]        # slinit services enabled in the target
 initramfs: hostonly       # or generic; hostonly is the default
+networkManager: true      # NetworkManager in place of dhcpcd, live Wi-Fi carried over
 ```
 
 - **`match`** names the disk by what does not change between boots. Exactly
@@ -164,6 +165,19 @@ initramfs: hostonly       # or generic; hostonly is the default
   config is refused before any disk is touched. A service the target has no
   file for is a warning, not a failure; on a target that boots runit the
   key is ignored, with a warning. sshd is enabled without being named.
+- **`networkManager`** makes NetworkManager the installed system's
+  network instead of dhcpcd: the `NetworkManager` package is installed
+  and its slinit service enabled, dhcpcd is kept from starting (with
+  `/etc/slinit.d/dhcpcd` holding `type = internal`, since dhcpcd's package
+  enables it itself), and the live system's NetworkManager profiles in
+  `/etc/NetworkManager/system-connections`, Wi-Fi networks and their
+  passwords included, are copied over with their private modes. A laptop
+  installed over Wi-Fi from the live KDE medium so comes up on that Wi-Fi.
+  The full-screen installer sets it when the live system runs
+  NetworkManager and no interface was given a static address. It cannot be
+  combined with `networkInterfaces`, which configure dhcpcd; a target with
+  no NetworkManager service keeps dhcpcd, with a warning, and a runit
+  target ignores the key, with a warning.
 - **`initramfs`** is how the installed system's initramfs is built.
   `hostonly`, the default, builds it for this machine alone (dracut's
   strict hostonly mode): on a Sunlight VM it went from 606 modules and

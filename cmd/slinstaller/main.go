@@ -682,6 +682,10 @@ restart:
 	if cfg.Bootloader != nil && cfg.Bootloader.ProbeOtherOS {
 		addPkg("os-prober")
 	}
+	// networkManager: the network is NetworkManager's on the target.
+	if cfg.NetworkManager {
+		addPkg("NetworkManager")
+	}
 	// Bonds, VLANs and bridges are made at boot with ip(8).
 	for _, ni := range cfg.NetworkInterfaces {
 		if ni != nil && (ni.Bond != nil || ni.VLAN != nil || ni.Bridge != nil) {

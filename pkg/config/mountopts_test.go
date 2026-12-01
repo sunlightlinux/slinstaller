@@ -161,3 +161,15 @@ func TestInitramfsValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestNetworkManagerValidation(t *testing.T) {
+	c := btrfsConfig()
+	c.NetworkManager = true
+	if err := c.Validate(); err != nil {
+		t.Errorf("networkManager alone: %v", err)
+	}
+	c.NetworkInterfaces = []*Interface{{Name: "eth0"}}
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "networkManager: networkInterfaces configure dhcpcd") {
+		t.Errorf("networkManager with networkInterfaces: %v", err)
+	}
+}

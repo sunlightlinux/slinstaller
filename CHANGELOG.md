@@ -10,6 +10,18 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- **`networkManager: true` installs a system on NetworkManager, with the
+  live system's Wi-Fi.** NetworkManager is installed and enabled, dhcpcd
+  is kept from starting beside it, and the live system's NetworkManager
+  profiles (its Wi-Fi networks and their passwords) are copied over, so a
+  laptop installed over Wi-Fi comes up on that Wi-Fi. The full-screen
+  installer turns it on by itself when the live system runs
+  NetworkManager, as the live KDE medium does, unless an interface was
+  given a static address. It cannot be combined with `networkInterfaces`.
+  A target with no NetworkManager service keeps dhcpcd, with a warning.
+
 ## [2.7.0] - 2026-12-01
 
 A minor release: the boot menu's generic initramfs is generic, and a

@@ -2363,11 +2363,20 @@ func (in *installer) network() error {
 				return err
 			}
 		}
+		// NetworkManager in place of dhcpcd, with the live Wi-Fi profiles.
+		if in.cfg.NetworkManager {
+			if err := in.networkManager(); err != nil {
+				return err
+			}
+		}
 		return system.AutoUpdate(in.opts.Root, in.cfg.AutoUpdates())
 	}
 	// services: names slinit services; a runit target has none of them.
 	if len(in.cfg.Services) > 0 && in.opts.Log != nil {
 		fmt.Fprintf(in.opts.Log, "warning: the target does not boot slinit; services (%s) are not enabled\n", strings.Join(in.cfg.Services, ", "))
+	}
+	if in.cfg.NetworkManager {
+		in.warnf("the target does not boot slinit; networkManager is not set up and dhcpcd is used")
 	}
 	return system.EnableService(in.opts.Root, "dhcpcd")
 }

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -154,6 +155,10 @@ func (m model) buildConfig() (*config.Config, error) {
 			cfg.NetworkInterfaces = append(cfg.NetworkInterfaces, iface)
 		}
 	}
+	// A live session on NetworkManager (the KDE live medium) hands the
+	// installed system its network, Wi-Fi included, unless interfaces were
+	// set here: those are dhcpcd's, which NetworkManager would replace.
+	cfg.NetworkManager = len(cfg.NetworkInterfaces) == 0 && liveRunsNetworkManager()
 	return cfg, nil
 }
 
@@ -725,4 +730,14 @@ func (m *model) restoreSection() {
 		copy(m.bundleChecked, u.bundles)
 	}
 	m.undo, m.formErr = nil, ""
+}
+
+// liveNMRunDir exists while NetworkManager runs; tests point it elsewhere.
+var liveNMRunDir = "/run/NetworkManager"
+
+// liveRunsNetworkManager reports whether the live system's network is
+// NetworkManager's: then the install carries it over (networkManager).
+func liveRunsNetworkManager() bool {
+	fi, err := os.Stat(liveNMRunDir)
+	return err == nil && fi.IsDir()
 }
