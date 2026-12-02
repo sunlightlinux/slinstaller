@@ -6,12 +6,13 @@ feature set, package by package. slinstaller reads clr-installer's config
 format and provides the same mechanisms in code of its own — clr-installer
 is GPL-3.0 and a design reference only (see
 [architecture.md](architecture.md#the-core-covers-clr-installers-feature-set-in-its-own-code))
-—
-and it drops everything Clear Linux- or systemd-specific. "Ported" below
+— and it drops everything Clear Linux- or systemd-specific. "Ported" below
 means the feature exists in slinstaller, not that code was carried over.
 
-_Snapshot: 2026-12-01, v2.6.0 (2.4.0 added `services`, 2.5.0 no
-feature of its own, 2.6.0 the hostonly initramfs). Update as the port
+_Snapshot: 2026-12-02, v2.9.0 (2.4.0 added `services`, 2.5.0 no
+feature of its own, 2.6.0 the hostonly initramfs, 2.7.0 a generic
+initramfs without graphics drivers and a 1G ESP in the layouts it
+writes, 2.8.0 `networkManager`, 2.9.0 `edition`). Update as the port
 proceeds._
 
 ## Legend
@@ -29,7 +30,7 @@ proceeds._
 | storage | 4984 | partition/mkfs/mount/fstab/crypt/RAID/LVM | ✅/❌ | `pkg/storage` + `pkg/luks` + `pkg/lvm` + `pkg/mdadm` (partition, mkfs, mount, fstab, LUKS, LVM, software RAID, swap file, fill-disk, reuse of existing partitions, install into free space). ❌ loop/image, the advanced validation mode (the server/desktop smallest root is `install-type`) |
 | model | 1130 | config schema | 🔁 | `pkg/config` — reads clr's schema |
 | controller | 1131 | install sequencing | ✅ | `pkg/controller`. Offline installs use a local repository on the live medium. Gap: ISO gen (⛔) |
-| network | 922 | network config | 🔁 | `pkg/network` — dhcpcd (clr uses systemd-networkd/NM); + connectivity check |
+| network | 922 | network config | 🔁 | `pkg/network` — dhcpcd (clr uses systemd-networkd/NM); + connectivity check. `networkManager` (since 2.8.0) installs NetworkManager instead, with the live system's profiles |
 | swupd | 727 | Clear base install | 🔁 | `pkg/xbps` — base install via xbps. `swupdMirror` names the xbps repository, `autoUpdate` installs a daily update service, `offline` uses a local repository. Clear's bundle names are carried but ignored (`packages` names real ones) |
 | user | 601 | accounts | ✅ | `pkg/system` — useradd, password hash, wheel+sudo, SSH keys, GECOS, validation, root locked once an administrator exists. ❌ PAM temp config |
 | encrypt | 53 | LUKS | ✅ | `pkg/luks` |
@@ -52,7 +53,9 @@ named by serial, WWN, model or stable path; fstab mount options and btrfs
 subvolumes; bootloader options (serial menu, removable-media path, no NVRAM,
 other systems); `write-files`, `power-state`, `services` (slinit services
 enabled in the target), `initramfs` (hostonly by default for a plain
-root, or `generic`), the http and no-proxy settings;
+root, or `generic`), `networkManager` (NetworkManager with the live
+system's Wi-Fi in place of dhcpcd), `edition` (Minimal Server, Server or
+Minimal KDE), the http and no-proxy settings;
 swap sized from memory, RAID hot spares, whole-disk wipe modes. On the
 command line: `--system-check`, a diagnostics archive on failure, an
 install lock, and shell completions (`--completion bash|fish`).

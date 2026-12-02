@@ -90,7 +90,8 @@ What that means in practice:
 - **`pkg/blockdev`** — discovers the machine's disks and what is in use.
 - **`pkg/controller`** — sequences the install from a `config.Config`:
   partition, mount (parent-first, with `proc`/`sys`/`dev` bound for chroot),
-  base install, `fstab` by UUID, bootloader, first boot, network.
+  base install, `fstab` by UUID, bootloader, first boot, network
+  (NetworkManager and the edition's desktop setup included).
 - **`pkg/xbps`** — the base-system install.
 - **`pkg/grub`** — GRUB for UEFI and the kernel command line.
 - **`pkg/system`** — first-boot configuration (hostname, time zone, keymap,
@@ -99,9 +100,8 @@ What that means in practice:
 - **`pkg/network`** — `dhcpcd` configuration and the connectivity check.
 - **`pkg/tui`** — the full-screen wizard and the plain prompt flow. Its
   bubbletea is a vendored copy, `third_party/bubbletea` (v1.2.4 without
-  its terminal query at start; see `README.slinstaller.md` there), wired in
-with a
-  `replace` in `go.mod`.
+  its terminal query at start; see `README.slinstaller.md` there), wired
+  in with a `replace` in `go.mod`.
 
 What is still to port is tracked in [port-status.md](port-status.md).
 
