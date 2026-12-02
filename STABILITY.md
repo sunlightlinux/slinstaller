@@ -21,8 +21,8 @@ that travels:
   config that installs on clr-installer should describe the same install
   here. Where slinstaller already honours a field, its meaning will not
   be quietly changed — a different meaning gets a different field — so an
-unattended install does not change behaviour
-  under a config that did not change. Fields slinstaller does not yet act
+  unattended install does not change behaviour under a config that did
+  not change. Fields slinstaller does not yet act
   on (and the Clear Linux specifics it maps or ignores) are documented as
   they are implemented.
 

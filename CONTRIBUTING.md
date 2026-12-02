@@ -20,7 +20,9 @@ Linux system installer!
 - Use the GitHub issue tracker.
 - Installers are environment-sensitive: include the firmware mode (must be
   **UEFI**), the target disk layout, what you were installing, and the exact
-  failure.
+  failure. A failed install saves a diagnostics archive in `/tmp` and
+  prints its path; it is the most useful thing to attach (read it first:
+  hook commands in its config are kept as written).
 - **Never paste passphrases or other secrets** from an install log.
 
 ## Submitting Changes
@@ -29,8 +31,8 @@ Linux system installer!
 2. Create a feature branch (`git checkout -b installer/my-change`)
 3. Make your changes
 4. Run `go vet ./...` and `go test ./...`; test destructive changes in a VM
-— QEMU + OVMF for UEFI, see [demo/vm](demo/vm) — **never against a real
-disk**
+   — QEMU + OVMF for UEFI, see [demo/vm](demo/vm) — **never against a real
+   disk**
 5. Commit with a clear message
 6. Push to your fork and open a Pull Request
 
