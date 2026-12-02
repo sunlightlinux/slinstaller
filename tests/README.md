@@ -13,10 +13,12 @@ VM under UEFI firmware followed by booting the installed disk, and that is
 done by hand with [`demo/vm`](../demo/vm) (`build.sh` + `run.sh`, QEMU +
 OVMF against a scratch disk). The maintainer runs such installs
 routinely, including with 2.3.x, but they are not recorded here per
-release; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say how far
-those releases were verified before the cut, and later entries do not. An acceptance test built on that harness, booting the
-result to a login prompt, would land
-here.
+release. The CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say how far
+those releases were verified before the cut; among later ones, 2.9.0's
+records a Minimal KDE install from the live KDE medium in QEMU that
+boots to SDDM and into Plasma. An
+acceptance test built on that harness, booting the result to a login
+prompt, would land here.
 
 ## `loop/` — the storage stages on loop devices
 
