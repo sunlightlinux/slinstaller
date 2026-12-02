@@ -1012,13 +1012,15 @@ func Save(path string, c *Config) error {
 // clr-installer names a kernel by its Clear bundle (kernel-native,
 // kernel-lts, kernel-kvm); those map to Sunlight's mainline (linux) or LTS
 // (linux-lts) kernel. Any other value is taken as a literal package name,
-// so a Sunlight-native config can request a specific kernel package.
+// so a Sunlight-native config can request a specific kernel package —
+// one with "lts" in its name too: only clr's kernel-lts bundles (and
+// their dated forms, kernel-lts2018) are the LTS alias.
 func (c *Config) KernelPackage() string {
 	k := strings.TrimSpace(c.Kernel)
 	switch {
 	case k == "":
 		return ""
-	case strings.Contains(k, "lts"):
+	case strings.HasPrefix(k, "kernel-lts"):
 		return "linux-lts"
 	case strings.HasPrefix(k, "kernel-") || k == "kernel":
 		return "linux"

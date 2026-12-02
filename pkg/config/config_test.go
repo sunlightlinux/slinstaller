@@ -661,6 +661,11 @@ func TestKernelPackage(t *testing.T) {
 		"kernel-lts":     "linux-lts",
 		"kernel-lts2018": "linux-lts",
 		"linux6.6":       "linux6.6", // already a package name: passed through
+		// A package name with "lts" in it is still a package name; any
+		// value containing "lts" used to become linux-lts.
+		"linux-lts":     "linux-lts",
+		"linux6.12-lts": "linux6.12-lts",
+		"my-lts-kernel": "my-lts-kernel",
 	}
 	for in, want := range cases {
 		c := &Config{Kernel: in}

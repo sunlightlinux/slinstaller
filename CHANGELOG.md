@@ -10,6 +10,15 @@ change.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A kernel package with `lts` in its name could not be asked for.**
+  `kernel:` mapped any value containing `lts` to `linux-lts`, so
+  `kernel: linux6.12-lts` installed `linux-lts` instead. Only clr's
+  `kernel-lts` bundle names (`kernel-lts`, `kernel-lts2018`) are the LTS
+  alias now; anything else is taken as the package name, as the
+  documentation already said.
+
 ### Changed
 
 - **Minimal KDE is a usable desktop, not just Plasma's shell.** It adds

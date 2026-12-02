@@ -143,7 +143,7 @@ counterpart:
 | key | on Sunlight |
 |---|---|
 | `swupdMirror` | the xbps repository for the base system; `--repo` overrides it, and without either it is Void's official repository |
-| `kernel` | a value with `lts` in it installs `linux-lts`, another `kernel-…` bundle name (`kernel-native`, `kernel-kvm`) installs `linux`; anything else is a package name |
+| `kernel` | clr's `kernel-lts` bundle (and its dated forms, `kernel-lts2018`) installs `linux-lts`, another `kernel-…` bundle name (`kernel-native`, `kernel-kvm`) installs `linux`; anything else is a package name, `lts` in it or not |
 | `bundles` | read and ignored: Clear's bundle names are not Sunlight packages, which `packages` names |
 | `autoUpdate` | the installed system updates itself from its xbps repositories once a day, through the `sunlight-autoupdate` slinit service; `false` installs that service disabled |
 | `offline` | the base system only from the live medium's repositories (`--local-repo`); a remote repository is dropped (`--offline`) |
