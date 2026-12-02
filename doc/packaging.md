@@ -138,11 +138,15 @@ The default target package set (`--packages`) is `sunlight-base,
 grub-x86_64-efi, slpam` (`slpam` is `pam_slinit.so`, which registers
 logins with slinit-logind). Besides the configured kernel and the
 config's own `packages`, slinstaller adds the filesystem/feature tools the
-layout
-needs (`btrfs-progs`, `xfsprogs`, `f2fs-tools`, `cryptsetup`, `lvm2`,
-`mdadm`) to what the target installs, so the installed system can fsck,
-mount, unlock and assemble its own storage at boot — plus `os-prober`
-with `probe-other-os`, and `iproute2` for bonds, VLANs and bridges.
+layout needs (`btrfs-progs`, `xfsprogs`, `f2fs-tools`, `cryptsetup`,
+`lvm2`, `mdadm`) to what the target installs, so the installed system can
+fsck, mount, unlock and assemble its own storage at boot — plus
+`os-prober` with `probe-other-os`, the edition's packages (none for
+`minimal-server`; `server`'s tools and `kde-minimal`'s Plasma desktop,
+both with `linux-firmware` — the lists are in `pkg/config/edition.go`
+and [config.md](config.md#beyond-clr-installers-format)),
+`NetworkManager` with `networkManager` or `kde-minimal`, and `iproute2`
+for bonds, VLANs and bridges.
 
 An encrypted, LVM or RAID install rebuilds the initramfs in the target
 with `dracut --regenerate-all --force` once crypttab and mdadm.conf are
@@ -160,7 +164,13 @@ A legacy/BIOS boot of the ISO cannot install.
 
 - `slinstaller` with no arguments → the interactive installer. On a real
   terminal it is the full-screen menu; over a serial console or a pipe it
-  falls back to the text prompt flow. `--text` forces the text flow.
+  falls back to the text prompt flow. `--text` forces the text flow. The
+  full-screen menu starts on the Minimal KDE edition when the live system
+  has Plasma's shell (`/usr/bin/plasmashell`), and installs NetworkManager
+  with the live Wi-Fi profiles (from `/etc/NetworkManager/system-connections`)
+  when the live system runs NetworkManager (`/run/NetworkManager`
+  exists) and no interface was given a static address. Neither takes a
+  flag or a tool on the live system beyond what section 2 lists.
 - `slinstaller --apply config.yaml` → an unattended install from a config
   file (clr-installer's format; see `demo/vm/*.yaml` for worked examples,
   including LUKS, LVM, LVM-on-LUKS and RAID). Without `--apply` it prints
@@ -221,7 +231,10 @@ set for the layouts it should handle:
 - `grub-x86_64-efi` (the target bootloader) and `shadow`, `dracut`, `xbps`
   (the chroot tools from §4);
 - the per-layout filesystem/feature packages — `btrfs-progs`, `xfsprogs`,
-  `f2fs-tools`, `cryptsetup`, `lvm2`, `mdadm` — for any layout offered.
+  `f2fs-tools`, `cryptsetup`, `lvm2`, `mdadm` — for any layout offered;
+- for an `edition` other than `minimal-server`, its packages and their
+  dependencies (`kde-minimal` is a whole Plasma desktop, `NetworkManager`
+  and `firefox` included), and `NetworkManager` for `networkManager`.
 
 Build it with `xbps` the usual way (`xbps-rindex` over a directory of
 `.xbps` packages). If it is signed, ship its signing key in
