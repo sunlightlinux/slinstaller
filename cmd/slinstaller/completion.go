@@ -12,7 +12,8 @@ import (
 
 // printCompletion writes a completion script for shell, made from the flag
 // set itself so it cannot fall behind the flags: every flag, the stage
-// names after --through and --resume-from, and config files otherwise.
+// names after --through and --resume-from, a file after another flag
+// that takes a value, and config files otherwise.
 func printCompletion(w io.Writer, fs *flag.FlagSet, shell string) error {
 	type flagInfo struct {
 		name, usage string
@@ -29,13 +30,23 @@ func printCompletion(w io.Writer, fs *flag.FlagSet, shell string) error {
 
 	switch shell {
 	case "bash":
-		var names []string
+		var names, valued []string
 		for _, f := range flags {
+			name := "--" + f.name
 			if len(f.name) == 1 {
-				names = append(names, "-"+f.name) // a short form, as fish has it
-				continue
+				name = "-" + f.name // a short form, as fish has it
 			}
-			names = append(names, "--"+f.name)
+			names = append(names, name)
+			// A flag's value is any file, as fish's -r has it, not the
+			// config files the bare argument completes to; the config
+			// flags keep that filter.
+			switch f.name {
+			case "through", "resume-from", "completion", "config", "c", "json-yaml", "j":
+			default:
+				if !f.boolean {
+					valued = append(valued, name)
+				}
+			}
 		}
 		fmt.Fprintf(w, `# bash completion for slinstaller (slinstaller --completion bash)
 _slinstaller() {
@@ -46,6 +57,7 @@ _slinstaller() {
 	--through) COMPREPLY=($(compgen -W %q -- "$cur")); return ;;
 	--resume-from) COMPREPLY=($(compgen -W %q -- "$cur")); return ;;
 	--completion) COMPREPLY=($(compgen -W "bash fish" -- "$cur")); return ;;
+	%s) COMPREPLY=($(compgen -f -- "$cur")); return ;;
 	esac
 	if [[ "$cur" == -* ]]; then
 		COMPREPLY=($(compgen -W %q -- "$cur"))
@@ -54,7 +66,7 @@ _slinstaller() {
 	COMPREPLY=($(compgen -f -X '!*.@(yaml|yml|json)' -- "$cur") $(compgen -d -- "$cur"))
 }
 complete -o filenames -F _slinstaller slinstaller
-`, stages, resumable, strings.Join(names, " "))
+`, stages, resumable, strings.Join(valued, "|"), strings.Join(names, " "))
 	case "fish":
 		fmt.Fprintln(w, "# fish completion for slinstaller (slinstaller --completion fish)")
 		for _, f := range flags {

@@ -4,7 +4,8 @@ Shell completion scripts for the slinstaller command line (bash and fish;
 zsh through `bashcompinit`, below), as in slinit's `completions/`.
 
 `slinstaller.bash` and `slinstaller.fish` complete every flag, the stage
-names after `--through` and `--resume-from`, and config files otherwise.
+names after `--through` and `--resume-from`, any file after another flag
+that takes a value, and config files otherwise.
 They are generated from the flags themselves:
 
 ```sh

@@ -21,6 +21,8 @@ func TestCompletion(t *testing.T) {
 	fs.Bool("apply", false, "carry it out")
 	fs.String("through", "", "stop after a stage")
 	fs.Bool("b", false, "short")
+	fs.String("log", "", "a file")
+	fs.String("config", "", "the config file")
 	if err := printCompletion(&out, fs, "bash"); err != nil {
 		t.Fatal(err)
 	}
@@ -43,6 +45,15 @@ func TestCompletion(t *testing.T) {
 	}
 	if got := complete("slinstaller", "--through", "boot"); got != "bootloader" {
 		t.Errorf("a stage completes to %q", got)
+	}
+	// A flag's value is any file; a config, only a config file.
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "install.txt"), nil, 0o644)
+	if got := complete("slinstaller", "--log", filepath.Join(dir, "inst")); got != filepath.Join(dir, "install.txt") {
+		t.Errorf("--log's value completes to %q", got)
+	}
+	if got := complete("slinstaller", "--config", filepath.Join(dir, "inst")); got != "" {
+		t.Errorf("--config completes to %q, not a config file", got)
 	}
 
 	out.Reset()
