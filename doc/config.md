@@ -1,9 +1,11 @@
 # The config
 
 The reference for slinstaller's config: the format, the rules it is
-checked against before any disk is touched, the keys slinstaller adds to
+checked against before any disk is touched, how clr-installer's keys
+that name Clear Linux things are read, the keys slinstaller adds to
 clr-installer's format, and the kernel settings. Up to v2.3.1 it was
-part of the README; the section headings are the ones it had there.
+part of the README; the section headings are the ones it had there, but
+for *clr-installer's keys on Sunlight*, which is new.
 `slinstaller --help` lists every flag.
 
 ## The format
@@ -131,6 +133,28 @@ repository.
 
 Config keys nothing reads are not refused, but each is named in a warning
 (`encryptd: true` would otherwise install unencrypted without a word).
+
+## clr-installer's keys on Sunlight
+
+A clr-installer key means here what it means there, but some of them name
+Clear Linux things, and slinstaller reads those as their Sunlight
+counterpart:
+
+| key | on Sunlight |
+|---|---|
+| `swupdMirror` | the xbps repository for the base system; `--repo` overrides it, and without either it is Void's official repository |
+| `kernel` | a value with `lts` in it installs `linux-lts`, another `kernel-…` bundle name (`kernel-native`, `kernel-kvm`) installs `linux`; anything else is a package name |
+| `bundles` | read and ignored: Clear's bundle names are not Sunlight packages, which `packages` names |
+| `autoUpdate` | the installed system updates itself from its xbps repositories once a day, through the `sunlight-autoupdate` slinit service; `false` installs that service disabled |
+| `offline` | the base system only from the live medium's repositories (`--local-repo`); a remote repository is dropped (`--offline`) |
+| `httpsProxy` | the proxy for downloads: `https_proxy`, and `http_proxy` as well unless `httpProxy` is set |
+| `copyNetwork` | the live system's `/etc/wpa_supplicant` and `/etc/dhcpcd.conf`, those that exist, copied into the target before the `networkInterfaces` stanzas are added to its `dhcpcd.conf` (`--copy-network`); the full-screen installer sets it once *Test Network Settings* succeeds. NetworkManager's profiles are carried by `networkManager` (below) |
+| `postArchive` | `false` keeps the install log off the target; otherwise it is `/root/slinstaller.log` there |
+| `postReboot` | a reboot when the install ends, as `power-state: reboot` (below) |
+
+Clear's telemetry, image and ISO settings, swupd's own options and the
+bundle lists clr-installer saves (`targetBundles`, `userBundles`) are
+ignored without a warning.
 
 ## Beyond clr-installer's format
 
