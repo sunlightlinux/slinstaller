@@ -40,7 +40,8 @@ mkdir -p /run/slshare
 mount -t 9p -o trans=virtio slshare /run/slshare
 
 # The base live ISO ships mkfs.*, mkswap, grub and efibootmgr, but not
-# parted. guest-prep.sh refreshes xbps and installs it.
+# parted, cryptsetup, lvm2 or mdadm. guest-prep.sh refreshes xbps and
+# installs them.
 sh /run/slshare/guest-prep.sh
 
 /run/slshare/slinstaller /run/slshare/config.yaml           # dry run: print the plan
@@ -53,6 +54,27 @@ you skip the prep it stops with a clear "missing tools" message rather
 than failing partway through.
 
 Then `./run.sh --installed` boots the freshly installed disk.
+
+The share holds every demo config (`build.sh` copies `config*.yaml`), each
+targeting the VM's virtio disks only, and each with a `demo` user whose
+password is `demo`:
+
+| Config | Layout |
+|---|---|
+| `config.yaml` | ESP, swap and an ext4 root |
+| `config-luks.yaml` | an encrypted root |
+| `config-luks-split.yaml` | a LUKS btrfs root and a LUKS xfs `/home` |
+| `config-lvm.yaml` | root and home as LVM logical volumes |
+| `config-lvm-luks.yaml` | LVM on LUKS |
+| `config-raid1.yaml` | a RAID 1 root over `/dev/vda` and `/dev/vdb` (`./run.sh --two-disks`) |
+| `config-reuse.yaml` | `reusePartitions` into what `config.yaml` laid down: the ESP kept, root reformatted |
+
+An encrypted install asks for the passphrase, or takes it from
+`--crypt-file` or `SLINSTALLER_LUKS_PASSPHRASE`. When the share also
+carries a local repository (`repo/`) and its signing keys (`keys/`), the
+hint `run.sh` prints installs from it first:
+`cp /run/slshare/keys/*.plist /var/db/xbps/keys/` and then
+`--local-repo /run/slshare/repo`.
 
 > **Packages:** the Void live ISO carries no local Sunlight repository,
 > so the Sunlight packages (`sunlight-base`, slinit, `slpam`) come from
