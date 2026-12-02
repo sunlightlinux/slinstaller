@@ -32,6 +32,24 @@ problem at once before any disk is touched. See
 [`demo/uefi-basic.yaml`](../demo/uefi-basic.yaml)
 and [architecture.md](architecture.md).
 
+A config can also start from:
+
+- `slinstaller --template file.yaml` — a 1G ESP, a 2G swap and an ext4
+  root on a `${disk}` alias (`block-devices`, `/dev/sda` until edited or
+  replaced with `--block-device disk:/dev/...`); add users before an
+  install;
+- `slinstaller --discover /dev/sdX` — the disk's present layout, every
+  partition kept, for an install beside what is there (below);
+- the full-screen installer's *Save Configuration Settings* (Advanced
+  tab), which writes `slinstaller-config.yaml` in the current directory;
+- an installed system's `/root/slinstaller.yaml`, the config it was
+  installed from.
+
+`slinstaller --genpass -` reads a password without echo and prints the
+crypt hash for `users[].password`. `slinstaller config.yaml` without
+`--apply` prints the plan and touches nothing; `--system-check
+config.yaml` also checks this machine (tools, disks, repository).
+
 ## Validation rules
 
 Besides the obvious (one root, an ESP, known filesystems, crypt hashes
@@ -190,8 +208,10 @@ edition: server           # minimal-server (default), server or kde-minimal
     `networkInterfaces`.
 
   The edition's packages and services come on top of `packages` and
-  `services`. The full-screen installer asks for it under *Choose
-  Edition*, and starts on `kde-minimal` on the KDE live medium.
+  `services`; any other name is refused before any disk is touched. The
+  full-screen installer asks for it under *Choose Edition*, and starts on
+  `kde-minimal` on the KDE live medium; the plain prompt flow (`--text`)
+  does not ask, and installs `minimal-server`.
 - **`networkManager`** makes NetworkManager the installed system's
   network instead of dhcpcd: the `NetworkManager` package is installed
   and its slinit service enabled, dhcpcd is kept from starting (with
