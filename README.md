@@ -98,6 +98,63 @@ for them (see [`completions/`](completions)).
 > hands in the binary over a 9p share, installs to a scratch disk and
 > boots the result. Never on a disk with data you care about.
 
+## Installing from the live medium
+
+1. Boot the live medium **in UEFI mode**. slinstaller refuses to install
+   from a BIOS/legacy boot. Unless the install is `--offline`, the live
+   system needs a network with DNS and CA certificates: the base system
+   comes over HTTPS.
+2. As root, run `slinstaller`. On a real terminal this is the full-screen
+   wizard, laid out as clr-installer's: a **Required** tab (Choose
+   Timezone, Choose Language, Configure the Keyboard, Choose Edition,
+   Configure Installation Media, Manage User, Kernel Command Line) and an
+   **Advanced** tab (network, proxy, hostname, kernel, mirror, automatic
+   updates, additional bundles, saving the config, and the kernel tuning
+   sections).
+   *Configure Installation Media* offers Destructive (erase the disk, a
+   standard layout), Advanced (lay out the partitions yourself) and Safe
+   (install into free space, keeping what is there) installations.
+3. Over a serial console or a pipe, or with `--text`, it is a plain
+   prompt flow instead: disk, root filesystem, encryption, swap,
+   hostname and one administrator. It has no edition or network
+   questions, so it installs Minimal Server on dhcpcd.
+
+On the KDE live medium the wizard starts on the Minimal KDE edition
+(*Choose Edition* changes it). When the live system runs NetworkManager,
+as the KDE live medium does, the installed system gets NetworkManager
+and the live Wi-Fi profiles, unless an interface was given a static
+address under *Configure Network Interfaces*.
+
+For an **unattended install**, write a config (start from
+[doc/config.md](doc/config.md), `slinstaller --template file.yaml`, or
+`--discover /dev/sdX` for an install beside what is on the disk), check
+it with `slinstaller --system-check config.yaml`, then run
+`slinstaller --apply config.yaml`. Password hashes for `users` come from
+`slinstaller --genpass -`. The config may also be an `https://` URL.
+
+### When an install fails
+
+- **Before any disk is touched**, a missing tool, an unreachable mirror,
+  a package xbps cannot resolve or a config that fails validation stops
+  the install with the reason; `--system-check` runs the same checks on
+  their own.
+- **The log** of every `--apply` and wizard install is
+  `/tmp/slinstaller.log` on the live system (`--log` names another
+  file); a completed install copies it to `/root/slinstaller.log` on the
+  target, beside the config it installed, `/root/slinstaller.yaml`.
+  `--log-level 2` keeps the terminal to the stages and the result.
+- **A failed install** leaves a diagnostics archive in `/tmp` — the
+  error, the log, the disks and the config without its password hashes
+  — and says where (`--diagnostics` names it). Attach it to a bug report.
+- **To continue** an unfinished install, run the same `--apply` command
+  with `--resume` (it failed installing the base system) or
+  `--resume-from <stage>` (`base-install` or a later stage); nothing is
+  partitioned or formatted again, and after a reboot of the live medium
+  the encrypted volumes, arrays and volume groups are brought back first.
+- **To look around** what a `--through` run left mounted,
+  `--in-target "cmd"` runs a command in the target and `--unmount` takes
+  it all down.
+
 ## What it does
 
 The install runs as an ordered sequence of stages; `--through` stops after
@@ -112,7 +169,7 @@ pre-install hooks → partition → mount → bind /proc,/sys,/dev
 
 | Area | What it does |
 |------|--------------|
-| **Disk** | GPT, an EFI System Partition, partitions by `parted`; `mkfs.*` / `mkswap`; the last partition can fill the disk |
+| **Disk** | GPT, an EFI System Partition (1G in the layouts slinstaller writes itself, since 2.7.0), partitions by `parted`; `mkfs.*` / `mkswap`; the last partition can fill the disk |
 | **Encryption** | LUKS on any partition typed `crypt`, or with `encrypted: true` on a `type: lvm` partition or a RAID array (cryptsetup, crypttab, `rd.luks` cmdline, initramfs rebuild) |
 | **LVM, RAID** | volume groups and logical volumes (`lvm2`), software RAID arrays (`mdadm`) — see [Servers](doc/config.md#beyond-clr-installers-format) |
 | **Swap** | a swap partition, or a swap file (`swapFileSize`) |
@@ -121,13 +178,13 @@ pre-install hooks → partition → mount → bind /proc,/sys,/dev
 | **Initramfs** | dracut, built for the machine (hostonly) for a plain root, with a generic image (no graphics drivers, about 49 MB) and its own boot entry; an encrypted, LVM or RAID root keeps the generic one; `initramfs: generic` opts out (since 2.6.0) |
 | **Kernel settings** | command-line profiles, console log level, CPU governor and P-State mode, kdump reservation — see [Kernel settings](doc/config.md#kernel-settings) |
 | **First boot** | hostname, timezone, console keymap, locale, user accounts (with `wheel` sudo for admins and SSH keys) |
-| **Network** | `dhcpcd` (DHCP by default; static interfaces become `/etc/dhcpcd.conf` stanzas) |
+| **Edition** | Minimal Server (the default, `sunlight-base` alone), Server (plus a server's tools and all firmware) or Minimal KDE (a Plasma desktop with SDDM, NetworkManager, PipeWire and Bluetooth) — the `edition` key, since 2.9.0; see [config.md](doc/config.md#beyond-clr-installers-format) |
+| **Network** | `dhcpcd` (DHCP by default; static interfaces become `/etc/dhcpcd.conf` stanzas), or NetworkManager with the live system's Wi-Fi profiles carried over (`networkManager`, since 2.8.0; Minimal KDE implies it) |
 | **Hooks** | pre/post-install commands, chrooted or not, with `$chrootDir`/`$chrooted` |
 
-With no config file it runs interactively: a full-screen wizard on a real
-terminal, or a plain prompt flow over a serial console or a pipe (`--text`
-forces the latter). Both produce the same config a file would, and the
-same core installs it — see [doc/architecture.md](doc/architecture.md).
+The interactive front-ends ([above](#installing-from-the-live-medium))
+produce the same config a file would, and the same core installs it —
+see [doc/architecture.md](doc/architecture.md).
 
 On a target that has slinit and its boot service, the bootloader stage
 adds `init=/usr/bin/slinit` to the kernel command line unless the config
@@ -186,7 +243,7 @@ sudo tests/loop/run.sh ./slinstaller     # partition and mount stages on loop de
 | Fuzzing | 15 targets that check properties, 20 s each in CI | `Fuzz*` in `pkg/`, `cmd/` |
 | Loop devices | Partitioning, `--discover`, shrinking ext4/ntfs/btrfs with data intact, btrfs subvolumes, a partitioned RAID 1 | [tests/loop](tests/loop) |
 | Dry run | Every demo config, and a `--template` config, still plans | CI `dry-run` job |
-| VM install | GRUB, a real `xbps-install`, the first boot — the only test of what follows the mount. Manual, not in CI; run routinely by the maintainer, including with 2.3.x, but not recorded per release; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say no VM install was made before each was cut | [demo/vm](demo/vm) |
+| VM install | GRUB, a real `xbps-install`, the first boot — the only test of what follows the mount. Manual, not in CI; run routinely by the maintainer, including with 2.3.x, but not recorded per release; the CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say no VM install was made before each was cut, and 2.9.0's records a Minimal KDE install from the live KDE medium in QEMU that boots to SDDM and into Plasma | [demo/vm](demo/vm) |
 | Bare metal | An Intel NUC7i5BNH installed from a USB stick with v2.1.0 on 2026-11-21, which boots slinit as PID 1. Manual, a maintainer's run, not repeated per release | — |
 
 [tests/README.md](tests/README.md) describes each CI job.
