@@ -110,10 +110,25 @@ For multi-step tasks, state a brief plan:
 2. [Step] → verify: [check]
 ```
 
-**Verification in slinstaller:**
+**Verification in slinstaller** (the CI jobs are in
+`.github/workflows/tests.yml`, described in [tests/README.md](tests/README.md)):
 - `go build ./...` — full build, catches typos fast (Go target).
+- `gofmt -l cmd pkg` — must print nothing; CI fails on any file it names.
 - `go vet ./...` — catches misuse before tests.
-- `go test ./...` — unit tests (logic that doesn't touch real disks).
+- `go test ./...` — unit tests (logic that doesn't touch real disks). CI
+  runs it with `-race` and a 95% coverage floor. The `*_ns_test.go`
+  tests run as root in a user namespace and skip where one cannot mount;
+  CI fails if they skip.
+- `sudo tests/loop/run.sh ./slinstaller` (after
+  `go build -o slinstaller ./cmd/slinstaller`) — the partition and mount
+  stages on loop devices backed by files it creates. Needs root.
+- `./slinstaller demo/vm/config.yaml` — a config without `--apply` only
+  prints its plan; CI's `dry-run` job plans every `demo/*.yaml` and
+  `demo/vm/config*.yaml`, so a validation change that breaks one fails
+  there.
+- A new or changed flag: regenerate `completions/` with
+  `./slinstaller --completion bash > completions/slinstaller.bash` (and
+  `fish`); `TestShippedCompletionsAreCurrent` fails until then.
 - **VM install** — boot the live medium under QEMU with OVMF (UEFI firmware)
   and run the installer against a scratch qcow2. This is the only honest test
   for partitioning / `mkfs` / bootloader steps.
@@ -140,11 +155,26 @@ Strong success criteria let you loop independently. Weak criteria
   run against hardware during development. A VM install is the test for what
   follows the mount. VM installs are run by hand and are not recorded per
   release (the CHANGELOG entries that have a "What is verified" paragraph,
-  2.1.1, 2.2.0 and 2.3.0, say what was done before those cuts), so do not claim a stage works on a real machine on the
-  strength of the unit or namespace tests.
+  2.1.1, 2.2.0 and 2.3.0, say what was done before those cuts, and 2.9.0's
+  records a Minimal KDE install in QEMU), so do not claim a stage works on
+  a real machine on the strength of the unit or namespace tests.
 - **Installs slinit**, not systemd/OpenRC, as the init system of the target.
 - **Base system is Sunlight Linux** (the `slpkgs` set; `xbps` package
   tooling, inherited from the Void lineage).
+
+### Layout
+- `cmd/slinstaller` — the command: flags, the dry run and the `--apply`
+  gate, resume, diagnostics archive, `--discover`, completion scripts.
+- `pkg/` — the config (`pkg/config`), the install core and the front-ends;
+  [doc/architecture.md](doc/architecture.md) lists each package.
+- `third_party/bubbletea` — a vendored bubbletea, wired in with a
+  `replace` in `go.mod`; see its `README.slinstaller.md`.
+- `completions/` — generated from the flags (above). `demo/` — example
+  configs and the QEMU + OVMF harness (`demo/vm`). `tests/loop` — the
+  loop-device stage tests. `doc/` — config reference, architecture,
+  packaging, port status.
+- `internal/`, `lib/`, `tools/` — kept for parity with slinit's layout;
+  each holds only a README for now.
 
 ### The clean-room rule (licence)
 - **clr-installer is GPL-3.0; slinstaller is Apache-2.0.** clr-installer is a
