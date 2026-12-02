@@ -13,6 +13,13 @@ slinstaller is the Sunlight Linux system installer. It runs with **root privileg
 - **Credential handling during install** — root password, user accounts, disk-encryption passphrases.
 - **Network mirror selection** — HTTPS, trust decisions.
 
+## Supported versions
+
+There is no list of supported versions yet: every release is cut from
+`main`, and a fix ships in the next one ([STABILITY.md](STABILITY.md)).
+Report against the latest release, or say which one you ran
+(`slinstaller --version`).
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in slinstaller, please report it responsibly.
@@ -32,4 +39,5 @@ You should receive a response within 48 hours. We will work with you to understa
 ## Reporting tips
 
 - Never paste passphrases, private keys, or other secrets from an install log into a report.
+- The diagnostics archive a failed install leaves in `/tmp` removes from its copy of the config the password hashes, the passwords in URLs, `env` values whose names look secret and the contents of `write-files`; the install log in it and the hook commands are as they were. Read them before attaching the archive.
 - Note the firmware mode (Sunlight Linux is UEFI-only), the target disk layout, and whether disk encryption was in use.
