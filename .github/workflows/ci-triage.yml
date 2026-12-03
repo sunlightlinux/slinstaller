@@ -1,0 +1,45 @@
+# When one of the workflows listed below fails, ask Claude what broke and
+# put the answer in this run's summary and log.
+#
+# Why this exists: a red run means opening each failed job and scrolling
+# to the line that matters. This reads the tail of every failed job and
+# writes a short triage: which job and step, the probable cause, the log
+# lines that show it, and what to look at next.
+#
+# The work is done by slinit's reusable workflow, so there is one copy of
+# the prompt, the log collection and the API request for all the
+# sunlightlinux repositories; what is here is the trigger and a paragraph
+# telling the model what this project and its CI are. It is advice, not
+# a gate: nothing depends on it, and a missing key or a failed request
+# ends in a warning. See the comments in
+# sunlightlinux/slinit/.github/workflows/ci-triage.yml for the security
+# reasoning (no checkout, no tools, read-only token).
+#
+# Setup: repository secret ANTHROPIC_API_KEY.
+name: CI triage
+
+on:
+  workflow_run:
+    workflows:
+      - "Slinstaller tests"
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  triage:
+    if: github.event.workflow_run.conclusion == 'failure'
+    uses: sunlightlinux/slinit/.github/workflows/ci-triage.yml@main
+    with:
+      about: >-
+        slinstaller, the installer of Sunlight Linux, written in Go, with a
+        terminal UI. "Slinstaller tests" has these jobs: unit (gofmt, go vet,
+        build, the unit suite with -race and coverage); fuzz; govulncheck (a
+        scan for known vulnerabilities in dependencies, which can fail without
+        any change in the repository when a new advisory is published);
+        dry-run (a dry run of every shipped install config); loop (the storage
+        stages for real on loop devices: partitioning, making filesystems,
+        shrinking, mounting). No job does a whole install.
+    secrets: inherit
