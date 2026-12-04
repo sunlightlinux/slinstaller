@@ -12,6 +12,13 @@ change.
 
 ### Fixed
 
+- **Minimal KDE had no power profiles.** Plasma's battery applet showed
+  no Performance / Balanced / Power Saver choice: nothing served
+  them. The edition installs power-profiles-daemon and enables its
+  service; its D-Bus activation files run `/bin/false` (they expect
+  systemd to start it), so being on the bus is not enough. Found on an
+  ASUS Ryzen laptop booted from the live KDE medium.
+
 - **A kernel package with `lts` in its name could not be asked for.**
   `kernel:` mapped any value containing `lts` to `linux-lts`, so
   `kernel: linux6.12-lts` installed `linux-lts` instead. Only clr's

@@ -86,9 +86,12 @@ var Editions = []Edition{
 			"firefox",
 			// Bluetooth, with Plasma's applet.
 			"bluez", "bluedevil",
+			// The power profiles (Performance, Balanced, Power Saver) of
+			// Plasma's battery applet: without the daemon it shows none.
+			"power-profiles-daemon",
 			"linux-firmware",
 		},
-		Services:       []string{"polkitd", "sddm", "bluetoothd"},
+		Services:       []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon"},
 		UserGroups:     []string{"bluetooth"},
 		NetworkManager: true,
 		Desktop:        true,

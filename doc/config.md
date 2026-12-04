@@ -222,9 +222,10 @@ edition: server           # minimal-server (default), server or kde-minimal
   - `kde-minimal`: a Plasma desktop (Wayland) with SDDM, Konsole,
     Dolphin, plasma-nm and plasma-pa, PipeWire with WirePlumber, Mesa,
     About this System (kinfocenter), KWrite, Spectacle, Ark, the system
-    monitor, Gwenview, Okular, Firefox, Bluetooth (bluez and bluedevil)
-    and `linux-firmware`. It implies `networkManager`, enables `sddm`,
-    `polkitd` and `bluetoothd`, adds the users to the `bluetooth` group
+    monitor, Gwenview, Okular, Firefox, Bluetooth (bluez and bluedevil),
+    power-profiles-daemon and `linux-firmware`. It implies
+    `networkManager`, enables `sddm`, `polkitd`, `bluetoothd` and
+    `power-profiles-daemon`, adds the users to the `bluetooth` group
     (bluez's D-Bus policy lets only its members use Bluetooth), gives
     SDDM the Breeze theme and sets PipeWire up as Void
     documents it (started in the session, WirePlumber and its PulseAudio

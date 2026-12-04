@@ -23,7 +23,7 @@ func kdeTarget(t *testing.T, soundFiles ...string) (*installer, *bytes.Buffer) {
 	var r recorder
 	in := stagedInstaller(t, cfg, &r)
 	dir := mkTarget(t, in, "usr", "lib", "slinit.d")
-	for _, s := range []string{"boot", "sshd", "dhcpcd", "NetworkManager", "polkitd", "sddm", "bluetoothd"} {
+	for _, s := range []string{"boot", "sshd", "dhcpcd", "NetworkManager", "polkitd", "sddm", "bluetoothd", "power-profiles-daemon"} {
 		os.WriteFile(filepath.Join(dir, s), []byte("type = internal\n"), 0o644)
 	}
 	for _, f := range soundFiles {
@@ -52,7 +52,7 @@ func TestKDEEditionTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := in.opts.Root
-	for _, svc := range []string{"sddm", "polkitd", "bluetoothd", "NetworkManager", "sshd"} {
+	for _, svc := range []string{"sddm", "polkitd", "bluetoothd", "power-profiles-daemon", "NetworkManager", "sshd"} {
 		if dst, err := os.Readlink(filepath.Join(root, "etc/slinit.d/boot.d", svc)); err != nil || dst != "/usr/lib/slinit.d/"+svc {
 			t.Errorf("%s not enabled: %q %v", svc, dst, err)
 		}
@@ -114,7 +114,7 @@ func TestKDEEditionOnRunitTarget(t *testing.T) {
 	var log bytes.Buffer
 	in.opts.Log = &log
 	in.network()
-	if !strings.Contains(log.String(), "services (polkitd, sddm, bluetoothd) are not enabled") {
+	if !strings.Contains(log.String(), "services (polkitd, sddm, bluetoothd, power-profiles-daemon) are not enabled") {
 		t.Errorf("log = %q", log.String())
 	}
 }

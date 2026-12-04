@@ -37,7 +37,7 @@ func TestEditions(t *testing.T) {
 	// The edition's services come first, then the config's, each once.
 	c.Edition = EditionKDEMinimal
 	c.Services = []string{"docker", "sddm"}
-	if got := c.AllServices(); !reflect.DeepEqual(got, []string{"polkitd", "sddm", "bluetoothd", "docker"}) {
+	if got := c.AllServices(); !reflect.DeepEqual(got, []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon", "docker"}) {
 		t.Errorf("AllServices = %v", got)
 	}
 	if !c.UsesNetworkManager() || !c.EditionInfo().Desktop {
