@@ -10,6 +10,49 @@ change.
 
 ## [Unreleased]
 
+## [2.10.2] - 2026-12-05
+
+A patch release for Minimal KDE, with one fix and one change of default.
+The edition installs the KDE daemon, without which the volume keys, the
+Wi-Fi password prompt and automount did nothing, and a desktop install
+now starts every user on Breeze Dark. Both apply to `edition:
+kde-minimal` only; the other editions install what they did. The fix was
+found, and the dark default tried, on a laptop booted from the live KDE
+medium; no install in a VM was made before this cut.
+
+### Changes a config may notice
+
+- **A Minimal KDE install is dark by default.** An unchanged config with
+  `edition: kde-minimal` used to give Plasma's light default and now
+  gives Breeze Dark, for Plasma and for GTK programs. It is a default
+  only: a user's choice in System Settings is written to `~/.config` and
+  wins, and an `/etc/xdg/kdeglobals` or a GTK `settings.ini` already in
+  the target is kept as it is.
+- **Minimal KDE installs one more package**, `kf6-kded`.
+
+### Changed
+
+- **Minimal KDE defaults to Breeze Dark.** The install writes
+  `/etc/xdg/kdeglobals` with Breeze Dark's look-and-feel package, color
+  scheme and icons, and `/etc/gtk-3.0/settings.ini` and
+  `/etc/gtk-4.0/settings.ini` asking for the dark variant. The `kdeglobals`
+  carries every color group of the target's `BreezeDark.colors`, not
+  the scheme's name alone: with the name alone a live Plasma session
+  drew a light panel, and Dolphin white text on white. A target without
+  `BreezeDark.colors` gets a warning, and Plasma keeps its light
+  default there.
+
+### Fixed
+
+- **Minimal KDE had no KDE daemon.** Void's `kde-plasma` meta package
+  pulls in `kf6-kded`, but nothing in the edition's list depends on it,
+  so `kded6` was not installed and none of its modules loaded: the
+  volume keys did nothing, Plasma never asked for a Wi-Fi password and
+  USB sticks were not mounted automatically. The edition installs
+  `kf6-kded`. Found on an ASUS X552VL, where the keys reached libinput
+  and PipeWire played sound, but `org.kde.kded6` was not on the session
+  bus.
+
 ## [2.10.1] - 2026-12-05
 
 A patch release with one fix: Minimal KDE installs the Wi-Fi regulatory

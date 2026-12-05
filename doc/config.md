@@ -223,13 +223,17 @@ edition: server           # minimal-server (default), server or kde-minimal
     Dolphin, plasma-nm and plasma-pa, PipeWire with WirePlumber, Mesa,
     About this System (kinfocenter), KWrite, Spectacle, Ark, the system
     monitor, Gwenview, Okular, Firefox, Bluetooth (bluez and bluedevil),
-    power-profiles-daemon, `linux-firmware` and the Wi-Fi regulatory
-    database (`wireless-regdb`). It implies
+    power-profiles-daemon, the KDE daemon (`kf6-kded`, for the volume
+    keys, the Wi-Fi password prompt and automount), `linux-firmware` and
+    the Wi-Fi regulatory database (`wireless-regdb`). It implies
     `networkManager`, enables `sddm`, `polkitd`, `bluetoothd` and
     `power-profiles-daemon`, adds the users to the `bluetooth` group
     (bluez's D-Bus policy lets only its members use Bluetooth), gives
-    SDDM the Breeze theme and sets PipeWire up as Void
-    documents it (started in the session, WirePlumber and its PulseAudio
+    SDDM the Breeze theme, makes Breeze Dark the default look
+    (`/etc/xdg/kdeglobals` and GTK's `/etc/gtk-{3,4}.0/settings.ini`,
+    since 2.10.2; a file already there is kept, and a user's own choice
+    wins) and sets PipeWire up as Void documents it (started in the
+    session, WirePlumber and its PulseAudio
     server started by it, ALSA through it). It cannot be combined with
     `networkInterfaces`.
 
