@@ -89,7 +89,10 @@ var Editions = []Edition{
 			// The power profiles (Performance, Balanced, Power Saver) of
 			// Plasma's battery applet: without the daemon it shows none.
 			"power-profiles-daemon",
-			"linux-firmware",
+			// The Wi-Fi regulatory database. Without it the kernel logs
+			// "failed to load regulatory.db" and the card stays on the
+			// world domain: fewer channels, lower power.
+			"linux-firmware", "wireless-regdb",
 		},
 		Services:       []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon"},
 		UserGroups:     []string{"bluetooth"},

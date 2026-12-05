@@ -223,7 +223,8 @@ edition: server           # minimal-server (default), server or kde-minimal
     Dolphin, plasma-nm and plasma-pa, PipeWire with WirePlumber, Mesa,
     About this System (kinfocenter), KWrite, Spectacle, Ark, the system
     monitor, Gwenview, Okular, Firefox, Bluetooth (bluez and bluedevil),
-    power-profiles-daemon and `linux-firmware`. It implies
+    power-profiles-daemon, `linux-firmware` and the Wi-Fi regulatory
+    database (`wireless-regdb`). It implies
     `networkManager`, enables `sddm`, `polkitd`, `bluetoothd` and
     `power-profiles-daemon`, adds the users to the `bluetooth` group
     (bluez's D-Bus policy lets only its members use Bluetooth), gives

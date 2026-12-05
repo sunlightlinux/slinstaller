@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Minimal KDE had no Wi-Fi regulatory database.** The kernel logged
+  `cfg80211: failed to load regulatory.db` and the card stayed on the
+  world domain, with fewer channels and lower power than the country
+  allows. The edition installs `wireless-regdb`. Found on an ASUS laptop
+  booted from the live KDE medium, which lacks it too.
+
 ## [2.10.0] - 2026-12-05
 
 A minor release: Minimal KDE installs a desktop that can be used as one.

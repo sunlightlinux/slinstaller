@@ -2,6 +2,7 @@ package config
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -36,6 +37,11 @@ func TestEditions(t *testing.T) {
 	}
 	// The edition's services come first, then the config's, each once.
 	c.Edition = EditionKDEMinimal
+	// A laptop's Wi-Fi needs the regulatory database, or it stays on the
+	// world domain (cfg80211: failed to load regulatory.db).
+	if !slices.Contains(c.EditionInfo().Packages, "wireless-regdb") {
+		t.Error("kde-minimal does not install wireless-regdb")
+	}
 	c.Services = []string{"docker", "sddm"}
 	if got := c.AllServices(); !reflect.DeepEqual(got, []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon", "docker"}) {
 		t.Errorf("AllServices = %v", got)
