@@ -54,4 +54,4 @@ changes what an unchanged config does says so in its CHANGELOG entry
 
 [SECURITY.md](SECURITY.md) says how to report a vulnerability. There is
 no list of supported versions yet: every release so far, v1.10.55 to
-v2.9.0, was cut from `main`, and a fix ships in the next one.
+v2.10.0, was cut from `main`, and a fix ships in the next one.

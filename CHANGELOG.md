@@ -10,6 +10,17 @@ change.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-05
+
+A minor release: Minimal KDE installs a desktop that can be used as one.
+The edition gains its everyday applications, Bluetooth and power
+profiles, and its users join the `bluetooth` group; Minimal Server and
+Server install what they did. Two fixes besides: a `kernel:` value with
+`lts` in its name, and bash completion of a flag's file. No VM install
+was made before this cut: the edition's packages were checked against
+the mirror and Void, and what the installer runs is covered by unit
+tests.
+
 ### Fixed
 
 - **Minimal KDE had no power profiles.** Plasma's battery applet showed
@@ -26,6 +37,13 @@ change.
   alias now; anything else is taken as the package name, as the
   documentation already said.
 
+- **bash could not complete the file of a flag.** After `--crypt-file`,
+  `--image`, `--log`, `--diagnostics`, `--keys` or `--local-repo`, the
+  bash completion offered only `.yaml`, `.yml` and `.json` files and
+  directories. A flag that takes a value now completes to any file;
+  `--config` and `--json-yaml` keep the config-file filter. The fish
+  completion already did.
+
 ### Changed
 
 - **Minimal KDE is a usable desktop, not just Plasma's shell.** It adds
@@ -36,6 +54,17 @@ change.
   requires. A target without that group (useradd fails on a group that
   does not exist) gets a warning and the accounts without it. Found
   installing it: Settings had no About page.
+
+### Changes a config may notice
+
+- `edition: kde-minimal` installs thirteen more packages (Firefox,
+  Okular and Gwenview among them), so the install downloads more and
+  takes longer, and enables two more services: `bluetoothd` and
+  `power-profiles-daemon`.
+- The users of a `kde-minimal` config are added to the `bluetooth`
+  group.
+- `kernel: <name>` with `lts` in a name that is not clr's `kernel-lts`
+  bundle now installs the package of that name, not `linux-lts`.
 
 ## [2.9.0] - 2026-12-01
 
