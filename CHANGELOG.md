@@ -10,6 +10,16 @@ change.
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-05
+
+A patch release with one fix: Minimal KDE installs the Wi-Fi regulatory
+database. A config with `edition: kde-minimal` installs one more
+package, `wireless-regdb`; nothing else changes, and the other editions
+install what they did. No VM install was made before this cut, and the
+fix was not tried on the laptop it was found on: the package was
+checked in Void's repository and a unit test asserts the edition names
+it.
+
 ### Fixed
 
 - **Minimal KDE had no Wi-Fi regulatory database.** The kernel logged
