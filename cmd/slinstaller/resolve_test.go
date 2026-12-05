@@ -81,6 +81,30 @@ func TestResolvePackages(t *testing.T) {
 		t.Errorf("a failure that is no verdict refused: %v", err)
 	}
 
+	// The scratch directory (on the live /tmp) short of space: the set
+	// resolved, so a fallback kernel that only ran out of space is taken,
+	// and the whole set is no warning.
+	space := "ERROR: Transaction aborted due to insufficient disk space (need 4129MB, got 1952MB free).\n"
+	resolveRun = func(cmds [][]string) (string, error) {
+		if slices.Contains(cmds[len(cmds)-1], "linux") {
+			return "Package 'linux' not found in repository pool.\n", errors.New("exit status 2")
+		}
+		return space, errors.New("exit status 28")
+	}
+	if err := resolvePackages(opts, cfg); err != nil {
+		t.Errorf("a fallback short only of scratch space refused: %v", err)
+	}
+	resolveRun = func([][]string) (string, error) { return space, errors.New("exit status 28") }
+	stderr := os.Stderr
+	f, _ := os.CreateTemp(t.TempDir(), "stderr")
+	os.Stderr = f
+	err := resolvePackages(opts, &config.Config{})
+	os.Stderr = stderr
+	f.Close()
+	if logged, _ := os.ReadFile(f.Name()); err != nil || strings.Contains(string(logged), "warning") {
+		t.Errorf("short of scratch space: %v, %q", err, logged)
+	}
+
 	t.Setenv("PATH", t.TempDir())
 	resolveRun = func([][]string) (string, error) { t.Error("ran without xbps-install"); return "", nil }
 	if err := resolvePackages(opts, cfg); err != nil {

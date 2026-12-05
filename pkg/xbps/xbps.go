@@ -206,3 +206,17 @@ func Unresolved(output string) []string {
 	}
 	return lines
 }
+
+// ResolvedShortOfSpace reports a dry run that failed only on free space:
+// xbps-install -n checks the space of its root too, and the resolve
+// check's root is a scratch directory on the live system's /tmp (a tmpfs
+// of half the RAM), not the target. xbps checks the space last, after
+// the packages, dependencies, shlibs and conflicts: a missing package
+// aborts first ("not found in repository pool", exit 2) even when the
+// space is short as well. So this abort means the set resolved. Exit
+// status 28 (ENOSPC); a desktop edition's ~4 GB set hits it on every
+// live system.
+func ResolvedShortOfSpace(output string) bool {
+	return strings.Contains(output, "Transaction aborted due to insufficient disk space") &&
+		Unresolved(output) == nil
+}

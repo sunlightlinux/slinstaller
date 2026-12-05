@@ -181,6 +181,21 @@ func TestResolve(t *testing.T) {
 			t.Errorf("%q: %v", out, got)
 		}
 	}
+	// The live /tmp is too small for a desktop set: the set resolved.
+	// Output of xbps 0.60 on the KDE live ISO, 2026-12-05.
+	short := "ERROR: Transaction aborted due to insufficient disk space (need 4129MB, got 1952MB free).\n"
+	if Unresolved(short) != nil || !ResolvedShortOfSpace(short) {
+		t.Errorf("short of space: %v %v", Unresolved(short), ResolvedShortOfSpace(short))
+	}
+	for _, out := range []string{
+		"ERROR: Package 'nosuchpkg' not found in repository pool.\n" + short,
+		"ERROR: [reposync] failed to fetch file: Connection refused\n",
+		"",
+	} {
+		if ResolvedShortOfSpace(out) {
+			t.Errorf("%q read as resolved", out)
+		}
+	}
 	long := strings.Repeat("x\n", 30) + "Package 'y' not found in repository pool.\n"
 	if got := Unresolved(long); len(got) != 20 || !strings.Contains(got[19], "'y'") {
 		t.Errorf("long output: %d lines", len(got))

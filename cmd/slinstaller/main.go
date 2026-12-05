@@ -1434,7 +1434,9 @@ func resolvePackages(opts controller.Options, cfg *config.Config) error {
 			return nil, err
 		}
 		out, err := resolveRun(cmds)
-		if err == nil {
+		if err == nil || xbps.ResolvedShortOfSpace(out) {
+			// Short of space in the scratch directory, not in the target:
+			// the set resolved (the target's space is checked apart).
 			return nil, nil
 		}
 		if bad := xbps.Unresolved(out); len(bad) > 0 {
