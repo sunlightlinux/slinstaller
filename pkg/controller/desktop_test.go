@@ -91,6 +91,81 @@ func TestDesktopMissingAndExistingLinks(t *testing.T) {
 	}
 }
 
+// A piece of BreezeDark.colors as breeze ships it: a translated name in
+// [General], a [KDE] key, color groups.
+const testScheme = "[ColorEffects:Disabled]\nColor=56,56,56\n\n[Colors:View]\nBackgroundNormal=20,22,24\nForegroundNormal=252,252,252\n\n" +
+	"[General]\nColorScheme=BreezeDark\nName=Breeze Dark\nName[ro]=Briză întunecată\n\n[KDE]\ncontrast=4\n\n[WM]\nactiveBackground=39,44,49\n"
+
+// The KDE edition's default look is Breeze Dark: the system kdeglobals
+// carries the scheme's colors (its name alone gives white text on white)
+// and GTK asks for its dark variant.
+func TestKDEEditionDarkDefault(t *testing.T) {
+	in, _ := kdeTarget(t, darkColors)
+	os.WriteFile(filepath.Join(in.opts.Root, darkColors), []byte(testScheme), 0o644)
+	if err := in.desktop(); err != nil {
+		t.Fatal(err)
+	}
+	got := readTarget(t, in, "etc/xdg/kdeglobals")
+	for _, want := range []string{
+		"[General]\nColorScheme=BreezeDark\n",
+		"[Icons]\nTheme=breeze-dark\n",
+		"[KDE]\nLookAndFeelPackage=org.kde.breezedark.desktop\ncontrast=4\n",
+		"[Colors:View]\nBackgroundNormal=20,22,24\nForegroundNormal=252,252,252\n",
+		"[ColorEffects:Disabled]\nColor=56,56,56\n",
+		"[WM]\nactiveBackground=39,44,49\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("kdeglobals lacks %q:\n%s", want, got)
+		}
+	}
+	for _, unwanted := range []string{"Name", "[General]\nColorScheme=BreezeDark\nColorScheme"} {
+		if strings.Contains(got, unwanted) {
+			t.Errorf("kdeglobals has %q:\n%s", unwanted, got)
+		}
+	}
+	if n := strings.Count(got, "[General]") + strings.Count(got, "[KDE]"); n != 2 {
+		t.Errorf("[General]/[KDE] written %d times:\n%s", n, got)
+	}
+	for _, p := range []string{"etc/gtk-3.0/settings.ini", "etc/gtk-4.0/settings.ini"} {
+		if got := readTarget(t, in, p); !strings.Contains(got, "[Settings]\ngtk-application-prefer-dark-theme=true\n") {
+			t.Errorf("%s = %q", p, got)
+		}
+	}
+}
+
+// The operator's own files are kept; a target without the scheme keeps
+// Plasma's light default, with a warning, rather than a name with no
+// colors.
+func TestDarkDefaultKeepsAndWarns(t *testing.T) {
+	in, log := kdeTarget(t)
+	own := filepath.Join(in.opts.Root, "etc/gtk-3.0/settings.ini")
+	os.MkdirAll(filepath.Dir(own), 0o755)
+	os.WriteFile(own, []byte("mine\n"), 0o644)
+	if err := in.desktop(); err != nil {
+		t.Fatal(err)
+	}
+	if got := readTarget(t, in, "etc/gtk-3.0/settings.ini"); got != "mine\n" {
+		t.Errorf("the operator's settings.ini replaced: %q", got)
+	}
+	if _, err := os.Lstat(filepath.Join(in.opts.Root, "etc/xdg/kdeglobals")); err == nil {
+		t.Error("kdeglobals written without the scheme's colors")
+	}
+	if !strings.Contains(log.String(), "the target has no "+darkColors) {
+		t.Errorf("log = %q", log.String())
+	}
+
+	in, _ = kdeTarget(t, darkColors)
+	own = filepath.Join(in.opts.Root, "etc/xdg/kdeglobals")
+	os.MkdirAll(filepath.Dir(own), 0o755)
+	os.WriteFile(own, []byte("mine\n"), 0o644)
+	if err := in.desktop(); err != nil {
+		t.Fatal(err)
+	}
+	if got := readTarget(t, in, "etc/xdg/kdeglobals"); got != "mine\n" {
+		t.Errorf("the operator's kdeglobals replaced: %q", got)
+	}
+}
+
 // A server edition is no desktop: no theme, no sound links.
 func TestServerEditionHasNoDesktop(t *testing.T) {
 	in, _ := kdeTarget(t, allSoundFiles()...)
@@ -98,7 +173,7 @@ func TestServerEditionHasNoDesktop(t *testing.T) {
 	if err := in.network(); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{"etc/sddm.conf.d/10-sunlight.conf", "etc/slinit.d/boot.d/sddm", "etc/slinit.d/dhcpcd"} {
+	for _, p := range []string{"etc/sddm.conf.d/10-sunlight.conf", "etc/xdg/kdeglobals", "etc/gtk-3.0/settings.ini", "etc/slinit.d/boot.d/sddm", "etc/slinit.d/dhcpcd"} {
 		if _, err := os.Lstat(filepath.Join(in.opts.Root, p)); err == nil {
 			t.Errorf("%s made for a server", p)
 		}
