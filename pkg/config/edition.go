@@ -72,6 +72,11 @@ var Editions = []Edition{
 			"plasma-desktop", "kwin", "sddm", "sddm-kcm", "breeze",
 			"konsole", "dolphin", "kscreen", "powerdevil",
 			"plasma-nm", "plasma-pa", "xdg-desktop-portal-kde", "polkit", "libei",
+			// The KDE daemon. Void's kde-plasma meta pulls it in, but none of
+			// the packages above depend on it, and without it its modules
+			// never load: no volume keys (plasma-pa's audioshortcutsservice),
+			// no Plasma Wi-Fi password prompt, no automount.
+			"kf6-kded",
 			// The SDDM greeter runs on X.
 			"xorg-minimal", "xorg-fonts", "mesa-dri",
 			"pipewire", "wireplumber", "alsa-pipewire",

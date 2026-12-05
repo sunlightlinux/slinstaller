@@ -42,6 +42,11 @@ func TestEditions(t *testing.T) {
 	if !slices.Contains(c.EditionInfo().Packages, "wireless-regdb") {
 		t.Error("kde-minimal does not install wireless-regdb")
 	}
+	// Nothing in the list depends on kded6, and without it the volume
+	// keys do nothing (plasma-pa's shortcuts are a kded module).
+	if !slices.Contains(c.EditionInfo().Packages, "kf6-kded") {
+		t.Error("kde-minimal does not install kf6-kded")
+	}
 	c.Services = []string{"docker", "sddm"}
 	if got := c.AllServices(); !reflect.DeepEqual(got, []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon", "docker"}) {
 		t.Errorf("AllServices = %v", got)
