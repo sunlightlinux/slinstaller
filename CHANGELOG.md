@@ -10,6 +10,33 @@ change.
 
 ## [Unreleased]
 
+## [2.10.3] - 2026-12-05
+
+A patch release with one fix: on the live medium, the check that the
+packages resolve was skipped for every desktop install, so a package
+missing from the repositories was found only after the disk was wiped.
+No config changes what it installs. The xbps behaviour the fix rests on
+was measured on the KDE live ISO (xbps 0.60.7); no install in a VM was
+made before this cut.
+
+### Fixed
+
+- **The package check gave up on Minimal KDE.** Before the wipe the
+  installer dry-runs the package set in a scratch directory on the live
+  system's `/tmp`, and `xbps-install -n` checks the free space of that
+  directory too. The live `/tmp` is a tmpfs of about 1.9 GB and Minimal
+  KDE's set needs about 4 GB, so the dry run aborted with "Transaction
+  aborted due to insufficient disk space", the installer printed
+  "could not check that the packages resolve" and went on unchecked.
+  xbps checks the space last, after the packages, their dependencies,
+  shlibs and conflicts: the KDE set alone gave that abort, and the same
+  set with a package that does not exist gave "not found in repository
+  pool". So an abort on space alone is now taken as "the set resolves";
+  the target's own space is checked separately, as before.
+- **A kernel fallback was refused for the same reason.** When the
+  configured kernel does not resolve and the set with the fallback
+  kernel ran out only of scratch space, the fallback is now used.
+
 ## [2.10.2] - 2026-12-05
 
 A patch release for Minimal KDE, with one fix and one change of default.
