@@ -154,7 +154,10 @@ func TestSystemCheckNeedsNoRoot(t *testing.T) {
 	repo := filepath.Join(dir, "repo")
 	os.MkdirAll(repo, 0o755)
 	os.WriteFile(filepath.Join(repo, "x86_64-repodata"), nil, 0o644)
-	args := []string{"--system-check", "--offline", "--local-repo", repo, writeConfig(t, dir, plainConfig())}
+	// --keys: the default is the host's /var/db/xbps/keys, and a key there
+	// that only root may read fails the check before it starts.
+	args := []string{"--system-check", "--offline", "--local-repo", repo,
+		"--keys", filepath.Join(dir, "no-keys"), writeConfig(t, dir, plainConfig())}
 	// The firmware is stood in for: on a machine not booted under UEFI the
 	// test returned here, having checked only that refusal.
 	savedUEFI := isUEFI
@@ -224,7 +227,8 @@ func TestSystemCheckForAnImageInstall(t *testing.T) {
 	cfg.Packages = []string{"vim"}
 	path := writeConfig(t, dir, cfg)
 
-	_, errOut, err := runWith(t, "", "--system-check", "--offline", "--local-repo", filepath.Join(dir, "none"), path)
+	_, errOut, err := runWith(t, "", "--system-check", "--offline", "--local-repo", filepath.Join(dir, "none"),
+		"--keys", filepath.Join(dir, "no-keys"), path)
 	if err != nil || !strings.Contains(errOut, "System check passed") {
 		t.Fatalf("image install check: %v\n%s", err, errOut)
 	}
