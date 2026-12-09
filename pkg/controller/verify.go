@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/sunlightlinux/slinstaller/pkg/grub"
@@ -73,6 +74,24 @@ func (in *installer) verify() error {
 		}
 	}
 
+	// A volume /etc/crypttab opens with a key file needs that file in the
+	// installed system: missing, the volume stays shut and what is on it
+	// (/home, the swap) is not there. And root alone may read it: whoever
+	// can read it can open every volume it unlocks.
+	for _, key := range crypttabKeys(root) {
+		p, err := system.TargetPath(root, key)
+		var fi os.FileInfo
+		if err == nil {
+			fi, err = os.Stat(p)
+		}
+		switch {
+		case err != nil || !fi.Mode().IsRegular() || fi.Size() == 0:
+			add("/etc/crypttab opens a volume with %s, which is not a key file in the installed system", key)
+		case fi.Mode().Perm()&0o077 != 0:
+			add("the key file %s can be read by users other than root (mode %04o)", key, fi.Mode().Perm())
+		}
+	}
+
 	if len(problems) > 0 {
 		return fmt.Errorf("the installed system would not boot:\n  - %s\n(the boot chain is written again by --apply --resume-from bootloader)", strings.Join(problems, "\n  - "))
 	}
@@ -113,6 +132,30 @@ func cmdlineArg(cmdline, name string) string {
 		}
 	}
 	return v
+}
+
+// crypttabKeys are the key files the target's /etc/crypttab names: the
+// third field, when it is a path in the installed system. "none" and "-"
+// ask for a passphrase; a device (/dev/urandom for a swap keyed afresh at
+// every boot, a key on a stick) and a key on another device
+// (path:device) are not files of the target.
+func crypttabKeys(root string) []string {
+	data, err := os.ReadFile(filepath.Join(root, "etc", "crypttab"))
+	if err != nil {
+		return nil
+	}
+	var keys []string
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) < 3 || strings.HasPrefix(f[0], "#") {
+			continue
+		}
+		k := f[2]
+		if strings.HasPrefix(k, "/") && !strings.HasPrefix(k, "/dev/") && !strings.Contains(k, ":") && !slices.Contains(keys, k) {
+			keys = append(keys, k)
+		}
+	}
+	return keys
 }
 
 // fstabRoot is the source the target's /etc/fstab mounts at /, or "".

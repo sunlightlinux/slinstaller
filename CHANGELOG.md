@@ -24,7 +24,9 @@ change.
   entry of `/boot/grub/grub.cfg`, its kernel and initramfs (present and
   not empty), its `root=UUID=` against the filesystem the fstab mounts
   at `/`, and its `init=` as a program inside the target (links followed
-  as the installed system follows them). A break fails the install with
+  as the installed system follows them), and each key file
+  `/etc/crypttab` unlocks a volume with: there, not empty, and readable
+  by root alone. A break fails the install with
   every problem named at once; the install stays unfinished, so
   `--apply --resume-from bootloader` writes the boot chain again. The
   full-screen installer shows it as "Checking the system can boot".

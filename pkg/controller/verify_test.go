@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,5 +180,55 @@ func TestCmdlineArgTakesTheLast(t *testing.T) {
 	}
 	if got := cmdlineArg("rootwait ro", "root"); got != "" {
 		t.Errorf("root = %q", got)
+	}
+}
+
+// A key file /etc/crypttab names must be in the installed system, and be
+// root's alone; "none", a device and a key on another device are not
+// files of the target.
+func TestVerifyCrypttabKeys(t *testing.T) {
+	in, _ := bootableTarget(t)
+	root := in.opts.Root
+	tab := "# comment\n#old UUID=9 /etc/old.key luks\nluks-home UUID=1111 /etc/cryptkeys/slinstaller.key luks\n" +
+		"luks-data UUID=2222 none luks\nswap /dev/sda2 /dev/urandom swap\n" +
+		"usb UUID=3333 /key.bin:UUID=4444 luks\n"
+	if err := os.WriteFile(filepath.Join(root, "etc/crypttab"), []byte(tab), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := crypttabKeys(root); !slices.Equal(got, []string{"/etc/cryptkeys/slinstaller.key"}) {
+		t.Errorf("crypttabKeys = %q", got)
+	}
+	err := in.verify()
+	if err == nil || !strings.Contains(err.Error(), "/etc/crypttab opens a volume with /etc/cryptkeys/slinstaller.key, which is not a key file") {
+		t.Fatalf("missing key: %v", err)
+	}
+	key := filepath.Join(root, "etc/cryptkeys/slinstaller.key")
+	os.MkdirAll(filepath.Dir(key), 0o700)
+	if err := os.WriteFile(key, []byte("KEY"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.verify(); err == nil || !strings.Contains(err.Error(), "can be read by users other than root (mode 0644)") {
+		t.Fatalf("readable key: %v", err)
+	}
+	if err := os.Chmod(key, 0o640); err != nil { // the group's read is a reader too
+		t.Fatal(err)
+	}
+	if err := in.verify(); err == nil {
+		t.Fatal("a group-readable key passed")
+	}
+	if err := os.Chmod(key, 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.verify(); err != nil {
+		t.Fatalf("root's key: %v", err)
+	}
+	if err := os.Remove(key); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(key, nil, 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.verify(); err == nil {
+		t.Error("an empty key file passed")
 	}
 }
