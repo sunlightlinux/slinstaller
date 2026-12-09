@@ -52,6 +52,21 @@ change.
 
 ### Security
 
+- **`image-sha256` and `disk-image-sha256` check an image before it is
+  trusted** (and `--image-sha256` beside `--image`). An image, above all
+  one from a URL, was unpacked or written as it came: a mirror serving
+  another file, or anything between it and an `allowInsecureHTTP`
+  install, decided what booted. The value is 64 hex digits (a `sha256:`
+  prefix is taken), of the file as it is stored, compressed. A local
+  image is hashed before anything is written, so a mismatch leaves the
+  disk as it was. One from a URL is hashed as it streams, through a
+  FIFO, never stored: for `image` the install fails at base-install,
+  before the bootloader; for `disk-image` the partition table `dd` wrote
+  is wiped (`wipefs -a -f` on the confirmed target disk only) so the
+  firmware does not boot it. A malformed value, or one without its
+  image, is refused even under `skipValidationAll`. Without the keys
+  nothing changes.
+
 - **An encrypted install from the interactive installers encrypts its
   swap partition too.** The prompt flow and the full-screen wizard's
   automatic layout encrypted the root and left the swap partition

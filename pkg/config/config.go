@@ -198,6 +198,14 @@ type Config struct {
 	// directory.
 	DiskImage string `yaml:"disk-image,omitempty"`
 
+	// DiskImageSHA256 is the sha256 the disk-image file must have (as it
+	// is stored, compressed or not), and ImageSHA256 the image's:
+	// slinstaller's own keys. 64 hex digits, either case, "sha256:" before
+	// them or not. A local image is checked before anything is written; one
+	// from a URL as it streams, and the install fails on a mismatch.
+	DiskImageSHA256 string `yaml:"disk-image-sha256,omitempty"`
+	ImageSHA256     string `yaml:"image-sha256,omitempty"`
+
 	// Image installs the base system by unpacking a root filesystem image
 	// — a tar archive (compressed or not) or a squashfs — instead of
 	// installing packages. The image has to hold a complete system: its
@@ -1398,8 +1406,10 @@ func (c *Config) Validate() error {
 		return problems(c.checkWritten())
 	}
 	if c.DiskImage != "" {
-		_, err := c.DiskImageTarget()
-		return err
+		if _, err := c.DiskImageTarget(); err != nil {
+			return err
+		}
+		return problems(c.checkSHA256())
 	}
 
 	disks, err := c.installDisks()
@@ -2342,7 +2352,8 @@ func validServiceName(n string) bool {
 // into the hooks as $name and passed to env(1) as name=value (an empty name
 // replaced every "$" in the hooks; one beginning with "-" is an option to
 // env), and the services, each the name of a link made in the target's
-// /etc/slinit.d/boot.d (one with a "/" or ".." would be made elsewhere).
+// /etc/slinit.d/boot.d (one with a "/" or ".." would be made elsewhere),
+// and an image's sha256, an argument of the shell that checks it.
 func (c *Config) checkArgs() []string {
 	var probs []string
 	add := func(format string, a ...any) { probs = append(probs, fmt.Sprintf(format, a...)) }
@@ -2361,6 +2372,7 @@ func (c *Config) checkArgs() []string {
 			add("kernel-remove: %q is not a package name", k)
 		}
 	}
+	probs = append(probs, c.checkSHA256()...)
 	for _, n := range c.Services {
 		if !validServiceName(n) {
 			add("services: %q is not a slinit service name (empty, with a /, a leading . or @, a space or a control character)", n)

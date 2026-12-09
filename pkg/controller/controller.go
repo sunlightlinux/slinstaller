@@ -1141,6 +1141,16 @@ func (in *installer) baseInstall() error {
 // itself, so it is told from the name. The URL and the root reach the shell
 // as arguments, never as part of its command line.
 func ImageCommand(image, root string, allowInsecureHTTP bool) []string {
+	return ImageCommandSHA256(image, "", root, allowInsecureHTTP)
+}
+
+// ImageCommandSHA256 is ImageCommand for an image with a sha256 (sum, as
+// ParseSHA256 gives it; "" for none). An image from a URL is then hashed
+// as it streams, and the command fails if it is not that one; tar's input
+// is read to its end after tar is done, so the sum is of the whole file
+// even where tar stops at the archive's end marker. (A local image is
+// checked before it is unpacked: CheckFileSHA256.)
+func ImageCommandSHA256(image, sum, root string, allowInsecureHTTP bool) []string {
 	ext := strings.ToLower(filepath.Ext(image))
 	if config.IsRemote(image) {
 		flag := ""
@@ -1153,6 +1163,10 @@ func ImageCommand(image, root string, allowInsecureHTTP bool) []string {
 			flag = "-z "
 		case ".bz2":
 			flag = "-j "
+		}
+		if sum != "" {
+			pipeline := config.CurlFetch(image, allowInsecureHTTP) + ` | ` + config.SHA256Tee + ` | { tar -xpf - ` + flag + `-C "$2" --numeric-owner && cat >/dev/null; }`
+			return []string{"sh", "-c", config.SHA256Script("image", pipeline, `"$3"`, ""), "sh", image, root, sum}
 		}
 		return []string{"sh", "-c", config.CurlFetch(image, allowInsecureHTTP) + ` | tar -xpf - ` + flag + `-C "$2" --numeric-owner`, "sh", image, root}
 	}
@@ -1170,6 +1184,16 @@ func ImageTools(image string) []string {
 		return []string{"sh", "curl", "tar"}
 	}
 	return []string{ImageCommand(image, "/", false)[0]}
+}
+
+// ImageToolsSHA256 are ImageTools for an image with a sha256 ("" for
+// none): a URL's is computed on the live system.
+func ImageToolsSHA256(image, sum string) []string {
+	tools := ImageTools(image)
+	if sum != "" && config.IsRemote(image) {
+		tools = append(append(tools, config.SHA256Tools...), "cat")
+	}
+	return tools
 }
 
 // forgetImageIdentity removes what makes the system the image was taken
@@ -1228,6 +1252,20 @@ func (in *installer) unpackImage() error {
 	if !config.IsRemote(image) && !filepath.IsAbs(image) && in.opts.ConfigDir != "" {
 		image = filepath.Join(in.opts.ConfigDir, image)
 	}
+	sum := ""
+	if in.cfg.ImageSHA256 != "" {
+		var err error
+		if sum, err = config.ParseSHA256(in.cfg.ImageSHA256); err != nil {
+			return fmt.Errorf("image-sha256: %w", err)
+		}
+		// A local image before anything is done for it (the command's
+		// preflight has checked it already, and it is not read again).
+		if !config.IsRemote(image) {
+			if err := config.CheckFileSHA256("image", image, sum); err != nil {
+				return err
+			}
+		}
+	}
 	// Unpacked with the live system's /proc, /sys and /dev bound in, the
 	// image's own dev/, proc/ and sys/ entries landed on the LIVE ones (a
 	// container export's empty dev/console replaced the live console), and
@@ -1243,7 +1281,7 @@ func (in *installer) unpackImage() error {
 		return err
 	}
 	in.resolvCopy = ""
-	if err := storage.RunCommands([][]string{ImageCommand(image, in.opts.Root, in.cfg.AllowInsecureHTTP)}, in.opts.Runner); err != nil {
+	if err := storage.RunCommands([][]string{ImageCommandSHA256(image, sum, in.opts.Root, in.cfg.AllowInsecureHTTP)}, in.opts.Runner); err != nil {
 		return err
 	}
 	if bound {

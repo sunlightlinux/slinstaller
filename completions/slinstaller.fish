@@ -15,6 +15,7 @@ complete -c slinstaller -l extra-repo -r -d 'comma-separated remote xbps reposit
 complete -c slinstaller -l force-destructive -d 'wipe a target disk even when a RAID array or LVM volume group on it also uses another disk, which that breaks'
 complete -c slinstaller -l genpass -r -d 'print the crypt hash of this password for a config\'s users, and exit'
 complete -c slinstaller -l image -r -d 'install the base system by unpacking this root filesystem image'
+complete -c slinstaller -l image-sha256 -r -d 'the sha256 the image must have, 64 hex digits'
 complete -c slinstaller -l in-target -r -d 'run this shell command inside the mounted target at --root, and exit'
 complete -c slinstaller -s j -r -d 'short for --json-yaml'
 complete -c slinstaller -l json-yaml -r -d 'convert this old JSON install descriptor'

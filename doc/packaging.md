@@ -81,6 +81,9 @@ the repo.
   install; `zstd` too for a `.tar.zst`, and `curl` when the image is a URL
 - `dd` (`coreutils`) — a `disk-image` install, with `zstd`, `xz`, `gzip`
   or `bzip2` for a compressed one and `curl` when it is a URL
+- `sha256sum`, `mkfifo`, `mktemp` and `tee` (`coreutils`) — an `image` or
+  `disk-image` from a URL with `image-sha256` / `disk-image-sha256`
+  (`wipefs` too for a disk-image)
 
 If the ISO should handle every layout out of the box, include all of
 these. The installer's preflight names any that are missing.

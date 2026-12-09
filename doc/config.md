@@ -129,6 +129,9 @@ work:
 - **Plain http.** A `report-url`, an `image` or a `disk-image` over
   `http://` needs `allowInsecureHTTP` (`--allow-insecure-http`), as a
   repository and a config named by a URL do.
+- **Image checksums.** `image-sha256` and `disk-image-sha256` are 64 hex
+  digits (either case, `sha256:` before them or not), and each needs its
+  image; this is checked under `skipValidationAll` too.
 
 `skipValidationSize` (`--skip-validation-size`) turns off the size and
 disk-fit checks. `skipValidationAll` (`--skip-validation-all`) also turns
@@ -138,8 +141,8 @@ does not turn off what keeps a value from reaching a device or a boot
 script it should not: disk, RAID, volume group and logical volume names,
 interface names, bond modes, package and env names, fstab and crypttab
 fields, and control characters (a line break) in the hostname and network
-fields are still checked, and so are the other disks and a plain http
-repository.
+fields are still checked, and so are the other disks, a plain http
+repository and an image checksum.
 
 Config keys nothing reads are not refused, but each is named in a warning
 (`encryptd: true` would otherwise install unencrypted without a word).
@@ -296,6 +299,12 @@ edition: server           # minimal-server (default), server or kde-minimal
 root filesystem image — a tar archive or a squashfs — instead of installing
 packages. The image is the whole base system: kernel, GRUB and whatever the
 layout needs to boot have to be in it.
+`image-sha256: <64 hex digits>` (or `--image-sha256`; slinstaller's own key)
+is the sha256 the image file must have. A local image is checked before the
+disk is touched, and a mismatch refuses the install; one from a URL is
+hashed as it downloads, and a mismatch fails the base install, before the
+bootloader is set up, so the target is never made bootable. The dry run
+says the image will be checked. Without it the image is used unchecked.
 
 **Installing beside what is there.** `--discover /dev/sda` prints the disk's
 present layout as a config that keeps every partition; edit it to say where
@@ -361,6 +370,12 @@ same way.
 **A whole-disk image.** `disk-image: disk.raw.zst` with a single disk in
 `targetMedia` (no layout) writes the image over the disk and stops: the image
 already is the partitioned, configured system.
+`disk-image-sha256: <64 hex digits>` (slinstaller's own key) is the sha256 of
+the image file as it is stored, compressed or not. A local image is checked
+before the confirmation, and a mismatch writes nothing. One from a URL is
+hashed as it is written: on a mismatch, the disk's partition table — just
+written by the image — is wiped (`wipefs -a -f`), so it does not boot what was
+written, and the run fails.
 
 More on the command line: the config may be an `https://` URL (`http://`
 needs `--allow-insecure-http`); `--resume`
@@ -398,12 +413,15 @@ saying what goes where.
 | `kernel-remove: [linux6.18]` | the config | kernel packages removed once the base system is in |
 | `partitions: [...]` | a `raid` entry | a partition table on the array itself (`/dev/md0p1`, …) |
 | `message-url` | the config | where installer messages are looked for and shown |
+| `image-sha256`, `disk-image-sha256` | the config | the sha256 the image must have; any other is refused (see above) |
 
 `power-state: kexec` loads the installed kernel and starts it directly,
 without going back through the firmware.
 
 `image` and `disk-image` may be `https://` URLs: the image is unpacked or
-written as it downloads, so it only has to fit on the target. `resize` also
+written as it downloads, so it only has to fit on the target; give its
+sha256 with it when the image comes over plain http or from a mirror you do
+not control. `resize` also
 works on btrfs, and Safe Installation in the full-screen installer offers to
 shrink a partition when the disk has no unallocated space. `--log-level 2`
 keeps the terminal to the stages and the result.

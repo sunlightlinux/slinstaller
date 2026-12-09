@@ -243,6 +243,7 @@ func applyChild(t *testing.T) {
 	}
 
 	applyDiskImage(t, confirmed)
+	applyImageSHA256(t, confirmed)
 	applyAdversarial(t, confirmed)
 
 	// An installer message is shown before the operator confirms.

@@ -19,14 +19,42 @@ import (
 // kernel re-reads the new partition table. The image and the disk are
 // passed to the shell as arguments, never spliced into its command line.
 func diskImageCommands(devs []blockdev.Device, image, disk string, allowInsecureHTTP bool) [][]string {
+	return diskImageCommandsSHA256(devs, image, "", disk, allowInsecureHTTP)
+}
+
+// diskImageCommandsSHA256 is diskImageCommands for an image with a sha256
+// (sum, as config.ParseSHA256 gives it; "" for none).
+func diskImageCommandsSHA256(devs []blockdev.Device, image, sum, disk string, allowInsecureHTTP bool) [][]string {
 	var cmds [][]string
 	if d := blockdev.FindByPath(devs, disk); d != nil {
 		cmds = append(cmds, blockdev.Teardown(*d)...)
 	}
-	stages := diskImageStages(image, allowInsecureHTTP)
 	return append(cmds,
-		[]string{"sh", "-c", checkedPipeline(stages), "sh", image, disk},
+		diskImageWrite(image, sum, disk, allowInsecureHTTP),
 		[]string{"partprobe", disk})
+}
+
+// diskImageWrite is the shell command that writes image to the disk ("$2").
+// With a sum, an image from a URL is hashed as it downloads, before it is
+// decompressed (the sum is of the file as it is stored), and a mismatch
+// fails the command — after dd has written the disk. That disk's partition
+// table is then wiped, so the firmware finds nothing on it to boot: what
+// was written is not the image that was asked for. wipefs goes no further
+// than dd did: the same one disk, the target the operator confirmed and
+// whose contents were already replaced, and only its partition table's
+// signatures (the disk's own, as the teardown before the write wipes
+// them). --force: without it wipefs may refuse a partition table's
+// signature on a block device, and this one is to go whatever is on it.
+// A local image is checked before anything is written
+// (config.CheckFileSHA256), so its command is the one without a sum.
+func diskImageWrite(image, sum, disk string, allowInsecureHTTP bool) []string {
+	stages := diskImageStages(image, allowInsecureHTTP)
+	if sum == "" || !config.IsRemote(image) {
+		return []string{"sh", "-c", checkedPipeline(stages), "sh", image, disk}
+	}
+	stages = append([]string{stages[0], config.SHA256Tee}, stages[1:]...)
+	wipe := `{ wipefs -a -f "$2" >&2 && echo "disk-image: the partition table written to $2 is wiped, so it does not boot what was written" >&2 || echo "disk-image: wiping the partition table of $2 failed: do not boot it" >&2; }`
+	return []string{"sh", "-c", config.SHA256Script("disk-image", "(\n"+checkedPipeline(stages)+"\n)", `"$3"`, wipe), "sh", image, disk, sum}
 }
 
 // diskImageStages are the stages of the pipeline that writes image to the
@@ -117,11 +145,20 @@ func installDiskImage(cfg *config.Config, cfgPath string, apply, forceDestructiv
 		return fmt.Errorf("disk-image %s is not a file that can be read", image)
 	}
 	disk := "/dev/" + target.Name
+	sum := ""
+	if cfg.DiskImageSHA256 != "" {
+		if sum, err = config.ParseSHA256(cfg.DiskImageSHA256); err != nil {
+			return fmt.Errorf("config: disk-image-sha256: %w", err)
+		}
+	}
 
 	devs, listErr := blockdev.List()
-	cmds := diskImageCommands(devs, image, disk, cfg.AllowInsecureHTTP)
+	cmds := diskImageCommandsSHA256(devs, image, sum, disk, cfg.AllowInsecureHTTP)
 	fmt.Print(storage.FormatCommands(cmds))
 	if !apply {
+		if sum != "" {
+			fmt.Fprintf(os.Stderr, "\n%s will be checked against sha256 %s: %s.\n", image, sum, sumWhen(image, true))
+		}
 		// What --apply refuses before the confirmation, said here, as the
 		// install's dry run says it: not an invitation to --apply it.
 		// (Still exit 0, as there: a fact of this machine, not the config.)
@@ -174,8 +211,19 @@ func installDiskImage(cfg *config.Config, cfgPath string, apply, forceDestructiv
 	for _, st := range diskImageStages(image, cfg.AllowInsecureHTTP) {
 		tools = append(tools, strings.Fields(st)[0])
 	}
+	if sum != "" && remote {
+		tools = append(append(tools, config.SHA256Tools...), "wipefs")
+	}
 	if missing := storage.MissingTools(tools); len(missing) > 0 {
 		return fmt.Errorf("missing tools on the live system: %s", strings.Join(missing, ", "))
+	}
+	// A local image is checked before the confirmation and the teardown:
+	// a mismatch leaves the disk as it was.
+	if sum != "" && !remote {
+		fmt.Fprintf(os.Stderr, "checking the sha256 of %s...\n", image)
+		if err := config.CheckFileSHA256("disk-image", image, sum); err != nil {
+			return fmt.Errorf("%w; nothing was written", err)
+		}
 	}
 	if !confirm(stdin, &storage.Plan{Disk: disk, Wipe: true}) {
 		return fmt.Errorf("aborted")
@@ -197,7 +245,7 @@ func installDiskImage(cfg *config.Config, cfgPath string, apply, forceDestructiv
 	if shared := wouldBreak(now, disk); len(shared) > 0 && !forceDestructive {
 		return fmt.Errorf("since the confirmation, writing over %s would break other disks:\n  %s\nnothing was written", disk, strings.Join(shared, "\n  "))
 	}
-	cmds = diskImageCommands(now, image, disk, cfg.AllowInsecureHTTP)
+	cmds = diskImageCommandsSHA256(now, image, sum, disk, cfg.AllowInsecureHTTP)
 	if err := storage.RunCommands(cmds, storage.VerboseRunner); err != nil {
 		return err
 	}
@@ -228,4 +276,18 @@ func sameDisk(before, after []blockdev.Device, disk string) error {
 		return fmt.Errorf("%s is not the disk that was confirmed any more (swapped?); nothing was written", disk)
 	}
 	return nil
+}
+
+// sumWhen is when an image's sha256 is checked, for the dry run to say:
+// a local one before anything is written; one from a URL as it streams,
+// the run failing on a mismatch — and, for a disk-image, with the partition
+// table it wrote wiped.
+func sumWhen(image string, diskImage bool) string {
+	switch {
+	case !config.IsRemote(image):
+		return "before anything is written"
+	case diskImage:
+		return "as it downloads; on a mismatch the partition table written is wiped and the run fails"
+	}
+	return "as it downloads; on a mismatch the install fails before the bootloader is set up"
 }

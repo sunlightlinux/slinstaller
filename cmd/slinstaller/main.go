@@ -196,6 +196,9 @@ func run(args []string) error {
 	var image string
 	fs.StringVar(&image, "image", "",
 		"install the base system by unpacking this root filesystem image (tar or squashfs) instead of installing packages (the config's image)")
+	var imageSHA256 string
+	fs.StringVar(&imageSHA256, "image-sha256", "",
+		"the sha256 the image must have, 64 hex digits; the install refuses or fails on any other (the config's image-sha256)")
 	var discover string
 	fs.StringVar(&discover, "discover", "",
 		"print a config describing the layout already on this disk (e.g. /dev/sda), as a starting point for an install into its partitions, and exit")
@@ -525,6 +528,9 @@ restart:
 		}
 		cfg.Image = image
 	}
+	if imageSHA256 != "" {
+		cfg.ImageSHA256 = imageSHA256
+	}
 	if reportURL != "" {
 		cfg.ReportURL = reportURL
 	}
@@ -619,6 +625,9 @@ restart:
 	}
 
 	if !apply && !systemCheck {
+		if sum, err := config.ParseSHA256(cfg.ImageSHA256); err == nil && cfg.Image != "" {
+			fmt.Fprintf(os.Stderr, "\n%s will be checked against sha256 %s: %s.\n", cfg.Image, sum, sumWhen(cfg.Image, false))
+		}
 		// Not an invitation to --apply what it has just said will be
 		// refused. (Still exit 0: whether a disk is in use is a fact of
 		// the machine the dry run runs on, not of the config.)
@@ -688,6 +697,14 @@ restart:
 		}
 		if underRoot(cfg.Image, root) {
 			return fmt.Errorf("image %s is under the target root %s and would be hidden when the target is mounted there", cfg.Image, root)
+		}
+		// Before the partition stage: a mismatch leaves the disk as it
+		// was. (The base install asks again; the file is not read twice.)
+		if cfg.ImageSHA256 != "" && reachesBaseInstall(through, resumeFrom) {
+			fmt.Fprintf(os.Stderr, "checking the sha256 of %s...\n", cfg.Image)
+			if err := config.CheckFileSHA256("image", cfg.Image, cfg.ImageSHA256); err != nil {
+				return err
+			}
 		}
 	}
 	if fromImage {
@@ -907,7 +924,7 @@ restart:
 			required = append(required, "kexec")
 		}
 		if fromImage {
-			required = append(required, controller.ImageTools(cfg.Image)...)
+			required = append(required, controller.ImageToolsSHA256(cfg.Image, cfg.ImageSHA256)...)
 		} else {
 			required = append(required, "xbps-install")
 		}
