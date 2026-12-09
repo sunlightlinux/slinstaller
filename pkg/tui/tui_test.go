@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -308,5 +310,36 @@ func TestAssembleEncryptedSwapPartition(t *testing.T) {
 	cfg = assemble(assembly{Disk: "sda", RootFS: "ext4", Swap: "partition", SwapSize: "2G", Hostname: "box", Login: "ion", PassHash: "$6$a$b"})
 	if plan, _ := cfg.Plan(); plan.Parts[1].Encrypted {
 		t.Error("swap encrypted on a plain install")
+	}
+}
+
+// Both front-ends start from the live system's time zone, keymap and
+// language; what it does not set is UTC, us and en_US.UTF-8.
+func TestFrontEndsStartFromTheLiveLocale(t *testing.T) {
+	saved := liveRoot
+	t.Cleanup(func() { liveRoot = saved })
+	liveRoot = t.TempDir()
+	os.MkdirAll(filepath.Join(liveRoot, "etc"), 0o755)
+	if tz, km, lang := liveLocale(); tz != "UTC" || km != "us" || lang != "en_US.UTF-8" {
+		t.Errorf("defaults = %q %q %q", tz, km, lang)
+	}
+	os.WriteFile(filepath.Join(liveRoot, "etc", "rc.conf"), []byte("KEYMAP=\"de\"\n"), 0o644)
+	os.WriteFile(filepath.Join(liveRoot, "etc", "locale.conf"), []byte("LANG=de_DE.UTF-8\n"), 0o644)
+	os.Symlink("/usr/share/zoneinfo/Europe/Berlin", filepath.Join(liveRoot, "etc", "localtime"))
+
+	m := newModel(nil)
+	if m.timezone != "Europe/Berlin" || m.keyboard != "de" || m.language != "de_DE.UTF-8" {
+		t.Errorf("wizard starts from %q %q %q", m.timezone, m.keyboard, m.language)
+	}
+	tz, km, lang := liveLocale()
+	cfg := assemble(assembly{Disk: "sda", RootFS: "ext4", Swap: "none", Hostname: "box", Login: "ion", PassHash: "$6$a$b",
+		Timezone: tz, Keyboard: km, Language: lang})
+	if cfg.Timezone != "Europe/Berlin" || cfg.Keyboard != "de" || cfg.Language != "de_DE.UTF-8" {
+		t.Errorf("text flow config %q %q %q", cfg.Timezone, cfg.Keyboard, cfg.Language)
+	}
+	// Not given, assemble keeps the defaults it always had, and a time zone.
+	cfg = assemble(assembly{Disk: "sda", RootFS: "ext4", Swap: "none", Hostname: "box", Login: "ion", PassHash: "$6$a$b"})
+	if cfg.Timezone != "UTC" || cfg.Keyboard != "us" || cfg.Language != "en_US.UTF-8" {
+		t.Errorf("assemble defaults %q %q %q", cfg.Timezone, cfg.Keyboard, cfg.Language)
 	}
 }

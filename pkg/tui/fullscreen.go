@@ -459,9 +459,10 @@ func newModel(disks []blockdev.Device) model {
 	bar := progress.New(progress.WithSolidFill(barFill(termenv.ColorProfile())))
 	bar.Width = 40
 	bar.ShowPercentage = false
+	tz, keymap, lang := liveLocale()
 	return model{
 		disks: disks, view: viewHub,
-		keyboard: "us", language: "en_US.UTF-8", timezone: "UTC", hostname: "sunlight",
+		keyboard: keymap, language: lang, timezone: tz, hostname: "sunlight",
 		autoUpdate: 1, // clr defaults automatic updates on
 		netBar:     bar,
 		// Default the kernel command line to the Server profile so a plain
@@ -754,6 +755,36 @@ var liveNMRunDir = "/run/NetworkManager"
 func liveRunsNetworkManager() bool {
 	fi, err := os.Stat(liveNMRunDir)
 	return err == nil && fi.IsDir()
+}
+
+// liveRoot is the live system's root, whose settings the front-ends start
+// from. Tests point it elsewhere.
+var liveRoot = "/"
+
+// Defaults for what the live system does not say.
+const (
+	defaultTimezone = "UTC"
+	defaultKeymap   = "us"
+	defaultLanguage = "en_US.UTF-8"
+)
+
+// liveLocale is the time zone, keymap and language an install starts with:
+// the live system's (system.LiveLocale), each one it does not set
+// defaulted. An operator who set the live medium's keyboard to de gets a
+// system that reads it as de, and the LUKS passphrase typed at boot is
+// typed on the layout it was chosen on.
+func liveLocale() (tz, keymap, lang string) {
+	tz, keymap, lang = system.LiveLocale(liveRoot)
+	if tz == "" {
+		tz = defaultTimezone
+	}
+	if keymap == "" {
+		keymap = defaultKeymap
+	}
+	if lang == "" {
+		lang = defaultLanguage
+	}
+	return tz, keymap, lang
 }
 
 // liveDesktopBin is Plasma's shell: a live system that has it is the KDE

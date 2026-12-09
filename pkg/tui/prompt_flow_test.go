@@ -65,7 +65,7 @@ func TestPromptInstall(t *testing.T) {
 		"Selected /dev/nvme0n1 (60GiB Second SSD) - it will be ERASED.", "try again",
 		"Disk:        /dev/nvme0n1, 60GiB Second SSD (ERASED)", "2) /dev/nvme0n1   60GiB    Second SSD", "Root:        btrfs, fills the disk",
 		"Encryption:  yes (LUKS)", "Swap:        4G file", "Hostname:    box", "Admin user:  ion",
-		"Kernel:      Server profile", "a swap of size 0 is no swap", "hostname \"-bad\" must be",
+		"Kernel:      Server profile", "Locale:      en_US.UTF-8, keyboard us, UTC (as this system)", "a swap of size 0 is no swap", "hostname \"-bad\" must be",
 	} {
 		if !strings.Contains(shown, want) {
 			t.Errorf("prompt output missing %q:\n%s", want, shown)
@@ -206,5 +206,31 @@ func TestSecretIsNotEchoedOnATerminal(t *testing.T) {
 	// The Enter was not echoed either, so the prompt ends its own line.
 	if out.String() != "Password: \n" {
 		t.Errorf("prompt output = %q", out.String())
+	}
+}
+
+// The prompt installer takes the live system's locale without asking (a
+// serial harness answers its questions by their order) and shows it.
+func TestPromptInstallKeepsTheLiveLocale(t *testing.T) {
+	if _, err := cryptHash("probe-password"); err != nil {
+		t.Skipf("no openssl to hash the password with: %v", err)
+	}
+	fakeLsblk(t, twoDisks)
+	saved := liveRoot
+	t.Cleanup(func() { liveRoot = saved })
+	liveRoot = t.TempDir()
+	os.MkdirAll(filepath.Join(liveRoot, "etc"), 0o755)
+	os.WriteFile(filepath.Join(liveRoot, "etc", "rc.conf"), []byte("KEYMAP=de\n"), 0o644)
+
+	var out bytes.Buffer
+	cfg, _, err := Run(answers("1", "", "", "", "", "", "", "correct horse", "correct horse", "y"), &out)
+	if err != nil {
+		t.Fatalf("Run: %v\n%s", err, out.String())
+	}
+	if cfg.Keyboard != "de" || cfg.Timezone != "UTC" || cfg.Language != "en_US.UTF-8" {
+		t.Errorf("config locale %q %q %q", cfg.Keyboard, cfg.Timezone, cfg.Language)
+	}
+	if !strings.Contains(out.String(), "Locale:      en_US.UTF-8, keyboard de, UTC (as this system)") {
+		t.Errorf("summary:\n%s", out.String())
 	}
 }

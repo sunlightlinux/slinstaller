@@ -119,6 +119,14 @@ for them (see [`completions/`](completions)).
    hostname and one administrator. It has no edition or network
    questions, so it installs Minimal Server on dhcpcd.
 
+Both start from the live system's time zone, console keymap and
+language (`/etc/localtime`, `KEYMAP` in `/etc/rc.conf`, `LANG` in
+`/etc/locale.conf`), each that this system knows, and UTC, `us` and
+`en_US.UTF-8` for what it does not set; the wizard's Required tab
+changes them, the prompt flow shows them in its summary. Set the live
+keyboard first (`loadkeys de`, and `KEYMAP` in `/etc/rc.conf`): a LUKS
+passphrase is typed at boot on the keymap the system is installed with.
+
 On the KDE live medium the wizard starts on the Minimal KDE edition
 (*Choose Edition* changes it). When the live system runs NetworkManager,
 as the KDE live medium does, the installed system gets NetworkManager

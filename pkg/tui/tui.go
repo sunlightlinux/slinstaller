@@ -145,10 +145,15 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 		return nil, "", err
 	}
 
+	// The live system's settings, as the full-screen installer starts
+	// from them; this flow does not ask (a serial harness answers its
+	// questions by their order), so they are shown in the summary.
+	tz, keymap, lang := liveLocale()
 	cfg := assemble(assembly{
 		Disk: disk.Name, RootFS: fs, Encrypt: encrypt,
 		Swap: swap, SwapSize: swapSize,
 		Hostname: hostname, Login: login, PassHash: hash,
+		Timezone: tz, Keyboard: keymap, Language: lang,
 	})
 
 	// Keep the live system's consoles for the installed one, as the
@@ -158,6 +163,7 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 	mirrorConsoles(cfg, consoles)
 
 	summarise(w, disk, fs, encrypt, swap, swapSize, hostname, login)
+	fmt.Fprintf(w, "  Locale:      %s, keyboard %s, %s (as this system)\n", cfg.Language, cfg.Keyboard, cfg.Timezone)
 	fmt.Fprintf(w, "  Kernel:      %s profile\n", cfg.KernelProfile)
 	if len(consoles) > 0 {
 		fmt.Fprintf(w, "  Console:     %s (kept from this system)\n", strings.Join(consoles, " "))
@@ -196,6 +202,8 @@ type assembly struct {
 	Swap, SwapSize  string
 	Hostname, Login string
 	PassHash        string
+	// Timezone, Keyboard and Language; empty is UTC, us and en_US.UTF-8.
+	Timezone, Keyboard, Language string
 }
 
 // partDevName is the bare partition name for partition n on a disk
@@ -233,8 +241,9 @@ func assemble(a assembly) *config.Config {
 	cfg := &config.Config{
 		TargetMedia: []*config.Media{{Name: a.Disk, Type: "disk", Children: children}},
 		Hostname:    a.Hostname,
-		Keyboard:    "us",
-		Language:    "en_US.UTF-8",
+		Keyboard:    orDefault(a.Keyboard, defaultKeymap),
+		Language:    orDefault(a.Language, defaultLanguage),
+		Timezone:    orDefault(a.Timezone, defaultTimezone),
 		Users:       []*config.User{{Login: a.Login, Password: a.PassHash, Admin: true}},
 		// The same kernel command line the full-screen wizard starts from:
 		// this flow has no kernel section, so the default is all it offers.
@@ -247,6 +256,13 @@ func assemble(a assembly) *config.Config {
 		cfg.SwapFileSize = a.SwapSize
 	}
 	return cfg
+}
+
+func orDefault(v, def string) string {
+	if v == "" {
+		return def
+	}
+	return v
 }
 
 // mirrorConsoles adds the live system's console= arguments to the config's

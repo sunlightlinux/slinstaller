@@ -50,6 +50,19 @@ change.
   install formatted. On a kept ESP that path may be another system's
   and is left alone; the warning says how to boot the disk.
 
+### Changed
+
+- **The installers start from the live system's locale.** Both
+  front-ends began at UTC, `us` and `en_US.UTF-8` whatever the live
+  system was set to, and the prompt flow could not change them: an
+  operator on a German keyboard installed a system that read it as US,
+  so a LUKS passphrase with a `z` or `y` in it, typed at boot, was not
+  the one chosen. The wizard now starts, and the prompt flow installs,
+  with the live system's time zone, keymap and language, where this
+  system knows them, the old defaults for the rest. The prompt flow asks
+  no new question (a serial harness answers by order) and shows them in
+  its summary.
+
 ### Security
 
 - **`image-sha256` and `disk-image-sha256` check an image before it is
