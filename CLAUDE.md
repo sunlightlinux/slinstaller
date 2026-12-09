@@ -174,7 +174,7 @@ Strong success criteria let you loop independently. Weak criteria
 - `completions/` — generated from the flags (above). `demo/` — example
   configs and the QEMU + OVMF harness (`demo/vm`). `tests/loop` — the
   loop-device stage tests. `doc/` — config reference, architecture,
-  packaging, port status.
+  packaging, port status, security model.
 - `internal/`, `lib/`, `tools/` — kept for parity with slinit's layout;
   each holds only a README for now.
 

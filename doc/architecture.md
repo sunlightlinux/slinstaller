@@ -77,7 +77,10 @@ What that means in practice:
 ### The packages
 
 - **`pkg/config`** — reads clr-installer's config schema and produces a
-  `storage.Plan` from the target disk's layout.
+  `storage.Plan` from the target disk's layout. It also holds the checks
+  front-ends share: the weak-secret check the prompts apply
+  (`WeakSecret`), and the image sums (`sha256.go`: parsing, the local
+  check, the shell code that hashes a streamed image).
 - **`pkg/storage`** — partition the disk and make its filesystems.
   `parted` for the GPT label, the partitions and the ESP type,
   `mkfs.*` / `mkswap` for filesystems. The destructive work is a command
@@ -91,12 +94,20 @@ What that means in practice:
 - **`pkg/controller`** — sequences the install from a `config.Config`:
   partition, mount (parent-first, with `proc`/`sys`/`dev` bound for chroot),
   base install, `fstab` by UUID, bootloader, first boot, network
-  (NetworkManager and the edition's desktop setup included).
+  (NetworkManager and the edition's desktop setup included), and last
+  `verify`, which reads the boot chain back from the target without
+  running a command (`verify.go`). When the firmware does not keep the
+  boot entry `grub-install` made, the bootloader stage also installs the
+  loader at the removable-media path of an ESP it formatted
+  (`bootentry.go`).
 - **`pkg/xbps`** — the base-system install.
-- **`pkg/grub`** — GRUB for UEFI and the kernel command line.
+- **`pkg/grub`** — GRUB for UEFI and the kernel command line; the files
+  `grub-install` writes (`LoaderFiles`), and the default entry of the
+  target's `grub.cfg` (`DefaultEntry`), which `verify` and `kexec` read.
 - **`pkg/system`** — first-boot configuration (hostname, time zone, keymap,
-  locale, accounts, slinit services) and the machine detection the wizard's
-  kernel sections use.
+  locale, accounts, slinit services), the machine detection the wizard's
+  kernel sections use, and the live system's own time zone, keymap and
+  language (`LiveLocale`), which both interactive front-ends start from.
 - **`pkg/network`** — `dhcpcd` configuration and the connectivity check.
 - **`pkg/tui`** — the full-screen wizard and the plain prompt flow. Its
   bubbletea is a vendored copy, `third_party/bubbletea` (v1.2.4 without
