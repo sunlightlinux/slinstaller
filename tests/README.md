@@ -76,3 +76,11 @@ not here:
   toolchain or module, then a patch release.
 - `dry-run` — every `demo/*.yaml` and `demo/vm/config*.yaml`, and a
   `--template` config, must still plan.
+
+Every job there runs on Ubuntu. The [`Jenkinsfile`](../Jenkinsfile) at
+the root runs the `unit` job's gofmt, `go vet`, build and
+`go test -race ./...` on a Sunlight build machine, with the
+distribution's own Go, C library and kernel, on every branch and pull
+request; a failed run is posted to ntfy. Coverage, fuzzing,
+`govulncheck` and the dry runs stay in `tests.yml`; on Jenkins the
+namespace tests may skip, as nothing there requires them to run.

@@ -111,7 +111,9 @@ For multi-step tasks, state a brief plan:
 ```
 
 **Verification in slinstaller** (the CI jobs are in
-`.github/workflows/tests.yml`, described in [tests/README.md](tests/README.md)):
+`.github/workflows/tests.yml`, with the unit tier also on a Sunlight
+build machine through the `Jenkinsfile`, described in
+[tests/README.md](tests/README.md)):
 - `go build ./...` — full build, catches typos fast (Go target).
 - `gofmt -l cmd pkg` — must print nothing; CI fails on any file it names.
 - `go vet ./...` — catches misuse before tests.

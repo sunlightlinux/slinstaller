@@ -9,10 +9,11 @@ is GPL-3.0 and a design reference only (see
 — and it drops everything Clear Linux- or systemd-specific. "Ported" below
 means the feature exists in slinstaller, not that code was carried over.
 
-_Snapshot: 2026-12-02, v2.9.0 (2.4.0 added `services`, 2.5.0 no
+_Snapshot: 2026-12-05, v2.10.3 (2.4.0 added `services`, 2.5.0 no
 feature of its own, 2.6.0 the hostonly initramfs, 2.7.0 a generic
 initramfs without graphics drivers and a 1G ESP in the layouts it
-writes, 2.8.0 `networkManager`, 2.9.0 `edition`). Update as the port
+writes, 2.8.0 `networkManager`, 2.9.0 `edition`, 2.10.x fixes and
+Minimal KDE's packages, nothing of clr-installer's). Update as the port
 proceeds._
 
 ## Legend
