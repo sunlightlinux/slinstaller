@@ -1,12 +1,13 @@
 #clear-linux-config
-# Encrypted root (LUKS). /dev/vda only. slinstaller prompts for the
+# Encrypted root and swap (LUKS; the swap is unlocked with a key on the
+# root, so there is one prompt). /dev/vda only. slinstaller prompts for the
 # passphrase (or set SLINSTALLER_LUKS_PASSPHRASE). Password is "demo".
 targetMedia:
 - name: vda
   type: disk
   children:
   - { name: vda1, type: part,  fstype: vfat, mountpoint: /boot, size: 512M }
-  - { name: vda2, type: part,  fstype: swap, size: 1G }
+  - { name: vda2, type: crypt, fstype: swap, size: 1G }
   - { name: vda3, type: crypt, fstype: ext4, mountpoint: / }
 hostname: sunlight-luks
 keyboard: us

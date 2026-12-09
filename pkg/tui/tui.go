@@ -218,12 +218,15 @@ func assemble(a assembly) *config.Config {
 	children := []*config.Media{
 		{Name: part(), Type: "part", FsType: "vfat", Mountpoint: "/boot", Size: storage.DefaultESPSize},
 	}
-	if a.Swap == "partition" {
-		children = append(children, &config.Media{Name: part(), Type: "part", FsType: "swap", Size: a.SwapSize})
-	}
+	// With encryption the swap partition is encrypted too: plain, it
+	// held in the clear what the encrypted root keeps from the disk. It
+	// is unlocked at boot with a key on the root, without a second prompt.
 	rootType := "part"
 	if a.Encrypt {
 		rootType = "crypt"
+	}
+	if a.Swap == "partition" {
+		children = append(children, &config.Media{Name: part(), Type: rootType, FsType: "swap", Size: a.SwapSize})
 	}
 	children = append(children, &config.Media{Name: part(), Type: rootType, FsType: a.RootFS, Mountpoint: "/"})
 
@@ -271,6 +274,9 @@ func summarise(w io.Writer, disk blockdev.Device, fs string, encrypt bool, swap,
 	switch swap {
 	case "partition":
 		sw = swapSize + " partition"
+		if encrypt {
+			sw += " (LUKS, unlocked with the root)"
+		}
 	case "file":
 		sw = swapSize + " file"
 	}

@@ -467,16 +467,18 @@ func (m model) updateShrinkPopup(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 // autoLayout is the standard whole-disk layout for a Destructive install:
 // a 1G EFI System Partition at /boot, a 2G swap, and the rest as root.
-// With encryption the root is a LUKS volume (the ESP stays plain so the
-// kernel is readable), giving a single passphrase prompt at boot.
+// With encryption the root and the swap are LUKS volumes (the ESP stays
+// plain so the kernel is readable), giving a single passphrase prompt at
+// boot: the swap is unlocked with a key on the root.
 func autoLayout(encrypt bool) []partEntry {
 	root := partEntry{Type: "part", FS: "ext4", Mount: "/"}
+	swap := partEntry{Type: "part", FS: "swap", Size: "2G"}
 	if encrypt {
-		root.Type = "crypt"
+		root.Type, swap.Type = "crypt", "crypt"
 	}
 	return []partEntry{
 		{Type: "part", FS: "vfat", Mount: "/boot", Size: storage.DefaultESPSize},
-		{Type: "part", FS: "swap", Size: "2G"},
+		swap,
 		root,
 	}
 }

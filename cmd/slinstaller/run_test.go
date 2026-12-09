@@ -558,3 +558,27 @@ func TestGenpassAtATerminalAsksTwice(t *testing.T) {
 		t.Errorf("two passwords that differ: %v", err)
 	}
 }
+
+// A plain swap beside an encrypted root is said in the dry run, not
+// refused: a clr-installer config with that layout still installs.
+func TestDryRunWarnsOfPlainSwapBesideEncryptedRoot(t *testing.T) {
+	dir := t.TempDir()
+	bin := onlyTools(t, dir)
+	cfg := plainConfig()
+	cfg.TargetMedia[0].Children[2].Type = "crypt"
+	path := writeConfig(t, dir, cfg)
+	setListing(t, bin, `{"name":"slitest0","path":"`+testDisk+`","size":64000000000,"type":"disk"}`)
+	_, errOut, err := runWith(t, "", path)
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if !strings.Contains(errOut, "warning: the root is encrypted but the swap on "+testDisk+"p2 is not") {
+		t.Errorf("no warning of the plain swap:\n%s", errOut)
+	}
+	// Encrypted too, nothing is said.
+	cfg.TargetMedia[0].Children[1].Type = "crypt"
+	path = writeConfig(t, dir, cfg)
+	if _, errOut, _ = runWith(t, "", path); strings.Contains(errOut, "swap on") {
+		t.Errorf("warned of an encrypted swap:\n%s", errOut)
+	}
+}

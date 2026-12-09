@@ -120,6 +120,44 @@ type Partition struct {
 	RaidSpares []string
 }
 
+// PlainSwaps are the swap areas the plan leaves unencrypted beside an
+// encrypted root: what the kernel swaps out — pages of the encrypted
+// filesystems' files, of programs holding keys and passwords — is
+// written there in the clear, and outlives the power-off. Empty when the
+// root is not encrypted, or every swap area is. A swap file lives on the
+// root and shares its encryption; a logical volume has its group's.
+func (pl *Plan) PlainSwaps() []string {
+	encrypted := func(p Partition) bool {
+		if p.Encrypted {
+			return true
+		}
+		if p.LV {
+			for _, pv := range pl.Parts {
+				if pv.IsPV && pv.VGName == p.VGName && pv.Encrypted {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	rootEncrypted := false
+	for _, p := range pl.Parts {
+		if p.Mountpoint == "/" {
+			rootEncrypted = encrypted(p)
+		}
+	}
+	if !rootEncrypted {
+		return nil
+	}
+	var plain []string
+	for _, p := range pl.Parts {
+		if p.Filesystem == "swap" && !encrypted(p) {
+			plain = append(plain, p.EffectiveDevice())
+		}
+	}
+	return plain
+}
+
 // EffectiveDevice is where the filesystem lives: the array device for a
 // RAID array, a logical volume's path for an LV, the LUKS mapper for an
 // encrypted partition, the raw partition otherwise.

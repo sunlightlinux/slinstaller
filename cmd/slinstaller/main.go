@@ -607,6 +607,11 @@ restart:
 			}
 		}
 	}
+	// Said, not refused: clr-installer configs with a plain swap beside an
+	// encrypted root install as they did.
+	if plain := plan.PlainSwaps(); len(plain) > 0 {
+		fmt.Fprintf(os.Stderr, "warning: the root is encrypted but the swap on %s is not: what is swapped out is written there in the clear (type: crypt encrypts it, unlocked with the root at boot)\n", strings.Join(plain, ", "))
+	}
 	// And again, in short, where the plan ends, so it is in view when the
 	// operator confirms.
 	if keys := cfg.UnknownKeys(); len(keys) > 0 {

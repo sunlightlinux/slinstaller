@@ -39,6 +39,20 @@ change.
   config file carries crypt hashes and is not held to it, nor are
   `--genpass` and `--crypt-file`.
 
+### Security
+
+- **An encrypted install from the interactive installers encrypts its
+  swap partition too.** The prompt flow and the full-screen wizard's
+  automatic layout encrypted the root and left the swap partition
+  plain, so what the kernel swapped out (pages of files from the
+  encrypted root, of programs holding passwords and keys) was written
+  to the disk in the clear and stayed there after power-off. The swap
+  is now a LUKS volume too, unlocked at boot with the keyfile on the
+  root (slinit-services opens `/etc/crypttab` before `swapon -a`), so
+  there is still one passphrase prompt. A config file that leaves a
+  swap plain beside an encrypted root installs as before, with a
+  warning in the plan.
+
 ### Changes a config may notice
 
 - **`stage-hooks` cannot follow `verify`**: a hook after it would change

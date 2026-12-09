@@ -802,3 +802,35 @@ func TestQuitQuestionClaimsNothingAboutTheDisk(t *testing.T) {
 		t.Errorf("the question does not say the answers are lost:\n%s", v)
 	}
 }
+
+// The wizard's encrypted layout encrypts the swap with the root, and the
+// config it builds leaves no swap in the clear.
+func TestAutoLayoutEncryptsSwap(t *testing.T) {
+	m := readyModel()
+	m.parts = autoLayout(true)
+	cfg, err := m.buildConfig()
+	if err != nil {
+		t.Fatalf("buildConfig: %v", err)
+	}
+	plan, err := cfg.Plan()
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+	swaps := 0
+	for _, p := range plan.Parts {
+		if p.Filesystem == "swap" {
+			swaps++
+			if !p.Encrypted {
+				t.Errorf("swap %s is not encrypted", p.Device)
+			}
+		}
+	}
+	if swaps != 1 || len(plan.PlainSwaps()) != 0 {
+		t.Errorf("swaps = %d, plain = %v", swaps, plan.PlainSwaps())
+	}
+	for _, p := range autoLayout(false) {
+		if p.Type == "crypt" {
+			t.Errorf("unencrypted layout has a crypt entry: %+v", p)
+		}
+	}
+}

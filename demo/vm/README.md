@@ -62,7 +62,7 @@ password is `demo`:
 | Config | Layout |
 |---|---|
 | `config.yaml` | ESP, swap and an ext4 root |
-| `config-luks.yaml` | an encrypted root |
+| `config-luks.yaml` | an encrypted root and swap |
 | `config-luks-split.yaml` | a LUKS btrfs root and a LUKS xfs `/home` |
 | `config-lvm.yaml` | root and home as LVM logical volumes |
 | `config-lvm-luks.yaml` | LVM on LUKS |

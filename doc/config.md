@@ -81,7 +81,11 @@ work:
   raid arrays only; a plain partition is encrypted with `type: crypt`. A
   volume group's physical volumes are all encrypted or none. A keyfile
   is only made on an encrypted root: an encrypted `/home`, swap or
-  `/boot` on a plain root asks for its passphrase at boot.
+  `/boot` on a plain root asks for its passphrase at boot. A swap
+  partition or volume left plain beside an encrypted root is warned
+  about, not refused: what is swapped out is written there in the
+  clear. `type: crypt` on it encrypts it, unlocked at boot with the
+  root's keyfile; the interactive installers do that themselves.
 - **LVM.** Volume group and logical volume names are ones LVM accepts
   (letters, digits, `+ _ . -`, not starting with `-`, not a name LVM keeps
   for itself). Logical volume sizes are checked; a number without a unit

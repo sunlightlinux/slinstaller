@@ -283,3 +283,30 @@ func TestPromptedSwapSizePassesValidate(t *testing.T) {
 		}
 	}
 }
+
+// An encrypted install encrypts its swap partition too: plain, it held in
+// the clear what the root keeps encrypted.
+func TestAssembleEncryptedSwapPartition(t *testing.T) {
+	cfg := assemble(assembly{
+		Disk: "sda", RootFS: "ext4", Encrypt: true, Swap: "partition", SwapSize: "2G",
+		Hostname: "box", Login: "ion", PassHash: "$6$abc$def",
+	})
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("assembled config invalid: %v", err)
+	}
+	plan, err := cfg.Plan()
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+	if len(plan.Parts) != 3 || !plan.Parts[1].Encrypted || plan.Parts[1].Filesystem != "swap" || !plan.Parts[2].Encrypted {
+		t.Fatalf("parts = %+v", plan.Parts)
+	}
+	if plain := plan.PlainSwaps(); len(plain) != 0 {
+		t.Errorf("plain swap beside an encrypted root: %v", plain)
+	}
+	// Unencrypted, the swap stays a plain partition.
+	cfg = assemble(assembly{Disk: "sda", RootFS: "ext4", Swap: "partition", SwapSize: "2G", Hostname: "box", Login: "ion", PassHash: "$6$a$b"})
+	if plan, _ := cfg.Plan(); plan.Parts[1].Encrypted {
+		t.Error("swap encrypted on a plain install")
+	}
+}
