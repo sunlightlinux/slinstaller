@@ -44,7 +44,7 @@ func (in *installer) verify() error {
 		}
 	}
 
-	e, err := grub.DefaultEntry(root)
+	e, err := grub.DefaultEntry(root, in.plan.SubvolumeMounts())
 	if err != nil {
 		add("the boot menu: %v", err)
 	} else {
@@ -76,8 +76,10 @@ func (in *installer) verify() error {
 
 	// A volume /etc/crypttab opens with a key file needs that file in the
 	// installed system: missing, the volume stays shut and what is on it
-	// (/home, the swap) is not there. And root alone may read it: whoever
-	// can read it can open every volume it unlocks.
+	// (/home, the swap) is not there. And root alone should read it:
+	// whoever can read it can open every volume it unlocks. That is said,
+	// not refused: the key slinstaller makes is root's alone, so a wider
+	// mode came with an image, and the system boots with it.
 	for _, key := range crypttabKeys(root) {
 		p, err := system.TargetPath(root, key)
 		var fi os.FileInfo
@@ -88,7 +90,9 @@ func (in *installer) verify() error {
 		case err != nil || !fi.Mode().IsRegular() || fi.Size() == 0:
 			add("/etc/crypttab opens a volume with %s, which is not a key file in the installed system", key)
 		case fi.Mode().Perm()&0o077 != 0:
-			add("the key file %s can be read by users other than root (mode %04o)", key, fi.Mode().Perm())
+			if in.opts.Log != nil {
+				fmt.Fprintf(in.opts.Log, "warning: the key file %s can be read by users other than root (mode %04o): chmod 0400 it\n", key, fi.Mode().Perm())
+			}
 		}
 	}
 

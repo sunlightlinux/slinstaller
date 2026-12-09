@@ -25,8 +25,9 @@ change.
   not empty), its `root=UUID=` against the filesystem the fstab mounts
   at `/`, and its `init=` as a program inside the target (links followed
   as the installed system follows them), and each key file
-  `/etc/crypttab` unlocks a volume with: there, not empty, and readable
-  by root alone. A break fails the install with
+  `/etc/crypttab` unlocks a volume with: there and not empty (a key
+  others can read, which only an image brings, is warned of). A break
+  fails the install with
   every problem named at once; the install stays unfinished, so
   `--apply --resume-from bootloader` writes the boot chain again. The
   full-screen installer shows it as "Checking the system can boot".
@@ -43,14 +44,17 @@ change.
 
 - **A boot entry the firmware did not keep no longer leaves a disk that
   does not boot.** `grub-install` registers the loader with efibootmgr,
-  and some firmware drops that entry (a VM without persistent EFI
-  variables, boards that keep only entries they made). Every command
-  succeeded, and the disk had neither an entry nor a loader at the
-  removable-media path. The bootloader stage now reads the firmware's
-  list back; with no entry of ours in it, it installs the loader at
-  `EFI/BOOT/BOOTX64.EFI` as well, with a warning, on an ESP this
-  install formatted. On a kept ESP that path may be another system's
-  and is left alone; the warning says how to boot the disk.
+  and some firmware does not take that entry (its variable store full
+  or write-protected). Every command succeeded, and the disk had
+  neither an entry nor a loader at the removable-media path. The
+  bootloader stage now reads the firmware's list back; with no entry of
+  ours in it, it installs the loader at `EFI/BOOT/BOOTX64.EFI` as well,
+  with a warning, on an ESP this install formatted. On a kept ESP that
+  path may be another system's and is left alone; the warning says how
+  to boot the disk. An entry the firmware takes now and forgets at the
+  next start (a VM whose EFI variables are not kept, boards that keep
+  only entries they made) reads as there and cannot be seen from here:
+  `bootloader: removable` is for those machines.
 
 - **`doc/security.md`, the installer's trust model**: what the
   destructive gates check, what reaches a shell, how secrets are

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/sunlightlinux/slinstaller/pkg/config"
+	"github.com/sunlightlinux/slinstaller/pkg/storage"
 )
 
 // bootableTarget lays down, under a temporary root, what a finished
@@ -207,20 +208,24 @@ func TestVerifyCrypttabKeys(t *testing.T) {
 	if err := os.WriteFile(key, []byte("KEY"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := in.verify(); err == nil || !strings.Contains(err.Error(), "can be read by users other than root (mode 0644)") {
-		t.Fatalf("readable key: %v", err)
+	// A key others can read is said, not refused.
+	log := in.opts.Log.(*bytes.Buffer)
+	if err := in.verify(); err != nil || !strings.Contains(log.String(), "warning: the key file /etc/cryptkeys/slinstaller.key can be read by users other than root (mode 0644)") {
+		t.Fatalf("readable key: %v\n%s", err, log)
 	}
+	log.Reset()
 	if err := os.Chmod(key, 0o640); err != nil { // the group's read is a reader too
 		t.Fatal(err)
 	}
-	if err := in.verify(); err == nil {
-		t.Fatal("a group-readable key passed")
+	if err := in.verify(); err != nil || !strings.Contains(log.String(), "(mode 0640)") {
+		t.Fatalf("group-readable key: %v\n%s", err, log)
 	}
+	log.Reset()
 	if err := os.Chmod(key, 0o400); err != nil {
 		t.Fatal(err)
 	}
-	if err := in.verify(); err != nil {
-		t.Fatalf("root's key: %v", err)
+	if err := in.verify(); err != nil || strings.Contains(log.String(), "warning") {
+		t.Fatalf("root's key: %v\n%s", err, log)
 	}
 	if err := os.Remove(key); err != nil {
 		t.Fatal(err)
@@ -230,5 +235,30 @@ func TestVerifyCrypttabKeys(t *testing.T) {
 	}
 	if err := in.verify(); err == nil {
 		t.Error("an empty key file passed")
+	}
+}
+
+// /boot on a btrfs subvolume of its own: grub.cfg names /@boot/…, which
+// verify finds where the plan mounts that subvolume.
+func TestVerifyBootSubvolume(t *testing.T) {
+	in, _ := bootableTarget(t)
+	cfgPath := filepath.Join(in.opts.Root, "boot/grub/grub.cfg")
+	b, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfgPath, []byte(strings.ReplaceAll(string(b), " /", " /@boot/")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.verify(); err == nil {
+		t.Fatal("verify passed without the subvolume in the plan")
+	}
+	for i := range in.plan.Parts {
+		if in.plan.Parts[i].Mountpoint == "/" {
+			in.plan.Parts[i].Subvolumes = []storage.Subvolume{{Name: "@", Mountpoint: "/"}, {Name: "@boot", Mountpoint: "/boot"}}
+		}
+	}
+	if err := in.verify(); err != nil {
+		t.Fatalf("verify: %v", err)
 	}
 }

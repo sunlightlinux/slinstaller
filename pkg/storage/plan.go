@@ -13,6 +13,20 @@ type Subvolume struct {
 	Name, Mountpoint string
 }
 
+// SubvolumeMounts maps each btrfs subvolume of the plan ("@boot", as
+// the filesystem names it, without a leading /) to its mountpoint.
+func (p *Plan) SubvolumeMounts() map[string]string {
+	m := map[string]string{}
+	for _, part := range p.Parts {
+		for _, sv := range part.Subvolumes {
+			if name := strings.Trim(sv.Name, "/"); name != "" && sv.Mountpoint != "" {
+				m[name] = sv.Mountpoint
+			}
+		}
+	}
+	return m
+}
+
 // Partition is one partition to create on the target disk.
 //
 // Number and Device are the on-disk position and the device path the

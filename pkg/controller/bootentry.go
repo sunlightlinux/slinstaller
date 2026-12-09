@@ -9,11 +9,13 @@ import (
 )
 
 // keepBootable makes sure the firmware has a way to the installed loader
-// after grub-install registered it. Some firmware does not keep what
-// efibootmgr writes (a VM without persistent EFI variables, a board that
-// drops entries it did not make), and with no entry and no loader at the
-// removable-media path the disk does not boot at all, although every
-// command succeeded.
+// after grub-install registered it. Some firmware does not take what
+// efibootmgr writes (its variable store full or write-protected), and
+// with no entry and no loader at the removable-media path the disk does
+// not boot at all, although every command succeeded. An entry taken now
+// and forgotten at the next start (a VM whose variables are not kept)
+// reads as there and cannot be seen here: bootloader: removable is for
+// such machines.
 //
 // When the firmware's list can be read and holds no entry of ours, the
 // loader is also installed at the removable-media path (EFI/BOOT), which

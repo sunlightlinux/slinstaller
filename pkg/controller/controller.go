@@ -387,7 +387,7 @@ func (in *installer) finish() error {
 	// comes of this, so the target is unmounted either way.
 	var kexecErr error
 	if in.cfg.PowerAction() == "kexec" {
-		cmd, err := grub.KexecCommand(in.opts.Root)
+		cmd, err := grub.KexecCommand(in.opts.Root, in.plan.SubvolumeMounts())
 		if err == nil {
 			err = storage.RunCommands([][]string{cmd}, in.opts.Runner)
 		}

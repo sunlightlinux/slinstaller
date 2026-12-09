@@ -35,7 +35,7 @@ func target(t *testing.T, cfg string, files ...string) string {
 
 func TestKexecCommand(t *testing.T) {
 	root := target(t, grubCfg, "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
-	cmd, err := KexecCommand(root)
+	cmd, err := KexecCommand(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,32 +51,32 @@ func TestKexecCommand(t *testing.T) {
 	// filesystem's root, and they are found under the target's /boot.
 	sep := strings.ReplaceAll(grubCfg, "/boot/", "/")
 	root = target(t, sep, "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
-	cmd, err = KexecCommand(root)
+	cmd, err = KexecCommand(root, nil)
 	if err != nil || cmd[2] != root+"/boot/vmlinuz-6.18.62_1" {
 		t.Errorf("separate /boot: %v, %v", cmd, err)
 	}
 	// A default that is not a number, or past the last entry: the first.
 	root = target(t, strings.Replace(grubCfg, `set default="1"`, `set default="${saved_entry}"`, 1), "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
-	if cmd, err = KexecCommand(root); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
+	if cmd, err = KexecCommand(root, nil); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
 		t.Errorf("saved default: %v, %v", cmd, err)
 	}
 	root = target(t, strings.Replace(grubCfg, `"1"`, `"7"`, 1), "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
-	if cmd, err = KexecCommand(root); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
+	if cmd, err = KexecCommand(root, nil); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
 		t.Errorf("default past the end: %v, %v", cmd, err)
 	}
 	// One past the last entry is past the end too.
 	root = target(t, strings.Replace(grubCfg, `"1"`, `"2"`, 1), "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
-	if cmd, err = KexecCommand(root); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
+	if cmd, err = KexecCommand(root, nil); err != nil || !strings.HasSuffix(cmd[4], "ro single") {
 		t.Errorf("default just past the end: %v, %v", cmd, err)
 	}
 	// A kernel with no arguments, after a bare "set": an empty command line.
 	root = target(t, "set\nmenuentry 'x' {\n linux /boot/vmlinuz\n}\n", "boot/vmlinuz")
-	if cmd, err = KexecCommand(root); err != nil || len(cmd) != 4 || cmd[2] != root+"/boot/vmlinuz" || cmd[3] != "--append=" {
+	if cmd, err = KexecCommand(root, nil); err != nil || len(cmd) != 4 || cmd[2] != root+"/boot/vmlinuz" || cmd[3] != "--append=" {
 		t.Errorf("a kernel with no arguments: %v, %v", cmd, err)
 	}
 	// No initramfs line: none is passed.
 	root = target(t, "menuentry 'x' {\n linuxefi /boot/vmlinuz root=/dev/sda2\n}\n", "boot/vmlinuz")
-	if cmd, err = KexecCommand(root); err != nil || len(cmd) != 4 || cmd[3] != "--append=root=/dev/sda2" {
+	if cmd, err = KexecCommand(root, nil); err != nil || len(cmd) != 4 || cmd[3] != "--append=root=/dev/sda2" {
 		t.Errorf("no initramfs: %v, %v", cmd, err)
 	}
 
@@ -89,7 +89,7 @@ func TestKexecCommand(t *testing.T) {
 		"kernel missing": {target(t, grubCfg), "is not in the target"},
 		"initrd missing": {target(t, grubCfg, "boot/vmlinuz-6.18.62_1"), "initramfs-6.18.62_1.img, named by"},
 	} {
-		if _, err := KexecCommand(tc.root); err == nil || !strings.Contains(err.Error(), tc.want) {
+		if _, err := KexecCommand(tc.root, nil); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: error %v, want %q", name, err, tc.want)
 		}
 	}
@@ -102,11 +102,28 @@ func TestKexecBtrfsSubvolumeAndEarlyImages(t *testing.T) {
 	cfg := strings.ReplaceAll(grubCfg, "/boot/", "/@/boot/")
 	cfg = strings.ReplaceAll(cfg, "initrd	/@/boot/initramfs", "initrd	/@/boot/intel-ucode.img /@/boot/initramfs")
 	root := target(t, cfg, "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img", "boot/intel-ucode.img")
-	cmd, err := KexecCommand(root)
+	cmd, err := KexecCommand(root, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cmd[2] != root+"/boot/vmlinuz-6.18.62_1" || cmd[3] != "--initrd="+root+"/boot/initramfs-6.18.62_1.img" {
 		t.Errorf("kexec command: %v", cmd)
+	}
+}
+
+// /boot on a subvolume of its own: GRUB names the files /@boot/…, and
+// they are in the target where that subvolume is mounted.
+func TestDefaultEntryBootSubvolume(t *testing.T) {
+	cfg := strings.ReplaceAll(grubCfg, "/boot/", "/@boot/")
+	root := target(t, cfg, "boot/vmlinuz-6.18.62_1", "boot/initramfs-6.18.62_1.img")
+	if _, err := DefaultEntry(root, nil); err == nil {
+		t.Fatal("found without the subvolume's mountpoint")
+	}
+	e, err := DefaultEntry(root, map[string]string{"@": "/", "@boot": "/boot"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Kernel != root+"/boot/vmlinuz-6.18.62_1" || e.Initrd != root+"/boot/initramfs-6.18.62_1.img" {
+		t.Errorf("entry: %+v", e)
 	}
 }
