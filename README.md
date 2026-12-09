@@ -208,6 +208,7 @@ plain Void system with runit instead.
 |---|---|
 | [doc/config.md](doc/config.md) | The config: format, validation rules, clr-installer keys read as their Sunlight counterpart, slinstaller's own keys, kernel settings |
 | [doc/architecture.md](doc/architecture.md) | The config as the one document, the front-end/core boundary, the clean-room rule toward clr-installer, the packages, the safety gates |
+| [doc/security.md](doc/security.md) | The trust model: what the destructive gates check, what reaches a shell, how secrets are handled, how packages and images are verified, the boot chain, and what is not protected |
 | [doc/packaging.md](doc/packaging.md) | Putting slinstaller on a live ISO: build line, tools, keys, local repository, offline installs |
 | [doc/port-status.md](doc/port-status.md) | Coverage of clr-installer's feature set, package by package, and what is left |
 | [demo/vm/README.md](demo/vm/README.md) | The QEMU + OVMF harness: building, installing inside the guest, booting the result |

@@ -13,6 +13,8 @@ slinstaller is the Sunlight Linux system installer. It runs with **root privileg
 - **Credential handling during install** — root password, user accounts, disk-encryption passphrases.
 - **Network mirror selection** — HTTPS, trust decisions.
 
+What slinstaller trusts, what it checks and what it does with secrets is described in [doc/security.md](doc/security.md).
+
 ## Supported versions
 
 There is no list of supported versions yet: every release is cut from

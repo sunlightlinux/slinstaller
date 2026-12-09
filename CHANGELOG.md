@@ -50,6 +50,12 @@ change.
   install formatted. On a kept ESP that path may be another system's
   and is left alone; the warning says how to boot the disk.
 
+- **`doc/security.md`, the installer's trust model**: what the
+  destructive gates check, what reaches a shell, how secrets are
+  handled, how packages and images are verified, the boot chain, and
+  what is not protected (a config is the operator's code; images carry
+  no signature; `message-url` may be plain http).
+
 ### Changed
 
 - **The installers start from the live system's locale.** Both
