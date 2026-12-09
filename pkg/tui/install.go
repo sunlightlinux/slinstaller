@@ -954,6 +954,12 @@ func (m installModel) confirmView() string {
 // is a warning.
 func confirmLines(plan *storage.Plan, devs []blockdev.Device) []string {
 	lines := confirmDiskLines(plan, devs)
+	// As the plan says it in the file and prompt flows: an Advanced
+	// layout can encrypt the root and leave a swap plain.
+	if plain := plan.PlainSwaps(); len(plain) > 0 {
+		lines = append(lines, "", "!The root is encrypted, but the swap on "+strings.Join(plain, ", ")+" is not:",
+			"!what is swapped out is written there in the clear. Make it a crypt partition.")
+	}
 	if secureBoot() {
 		lines = append(lines, "", "!Secure Boot is on: the firmware will not start the unsigned GRUB",
 			"!this installs. Turn it off in the firmware setup before rebooting.")

@@ -570,3 +570,20 @@ func TestScrolledLogHoldsPastTheBound(t *testing.T) {
 		t.Errorf("the paused view moved:\n%s\n---\n%s", rows(before), rows(after))
 	}
 }
+
+// A swap left plain beside an encrypted root is said on the confirmation,
+// as the plan says it in the other front-ends.
+func TestConfirmWarnsOfPlainSwap(t *testing.T) {
+	saved := secureBoot
+	defer func() { secureBoot = saved }()
+	secureBoot = func() bool { return false }
+	root := storage.Partition{Device: "/dev/sda3", Filesystem: "ext4", Mountpoint: "/", Encrypted: true, MapName: "cryptroot"}
+	plain := &storage.Plan{Wipe: true, Disk: "/dev/sda", Parts: []storage.Partition{{Device: "/dev/sda2", Filesystem: "swap"}, root}}
+	if got := strings.Join(confirmLines(plain, nil), "\n"); !strings.Contains(got, "!The root is encrypted, but the swap on /dev/sda2 is not:") {
+		t.Errorf("no warning:\n%s", got)
+	}
+	enc := &storage.Plan{Wipe: true, Disk: "/dev/sda", Parts: []storage.Partition{{Device: "/dev/sda2", Filesystem: "swap", Encrypted: true, MapName: "cryptswap"}, root}}
+	if got := strings.Join(confirmLines(enc, nil), "\n"); strings.Contains(got, "swap") {
+		t.Errorf("a warning for an encrypted swap:\n%s", got)
+	}
+}

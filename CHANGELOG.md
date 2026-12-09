@@ -110,7 +110,8 @@ change.
   root (slinit-services opens `/etc/crypttab` before `swapon -a`), so
   there is still one passphrase prompt. A config file that leaves a
   swap plain beside an encrypted root installs as before, with a
-  warning in the plan.
+  warning in the plan, and the full-screen installer's confirmation says
+  the same of an Advanced layout that does it.
 
 ### Changes a config may notice
 
