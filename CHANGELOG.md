@@ -39,6 +39,17 @@ change.
   config file carries crypt hashes and is not held to it, nor are
   `--genpass` and `--crypt-file`.
 
+- **A boot entry the firmware did not keep no longer leaves a disk that
+  does not boot.** `grub-install` registers the loader with efibootmgr,
+  and some firmware drops that entry (a VM without persistent EFI
+  variables, boards that keep only entries they made). Every command
+  succeeded, and the disk had neither an entry nor a loader at the
+  removable-media path. The bootloader stage now reads the firmware's
+  list back; with no entry of ours in it, it installs the loader at
+  `EFI/BOOT/BOOTX64.EFI` as well, with a warning, on an ESP this
+  install formatted. On a kept ESP that path may be another system's
+  and is left alone; the warning says how to boot the disk.
+
 ### Security
 
 - **An encrypted install from the interactive installers encrypts its

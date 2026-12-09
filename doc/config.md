@@ -207,6 +207,15 @@ edition: server           # minimal-server (default), server or kde-minimal
 - **`size: auto`** (a swap partition or volume, or `swapFileSize`) is sized
   from the machine's memory, between 1 and 8 GiB.
 - **`spare: true`** on a `type: raid` partition makes it a hot spare.
+- **`bootloader: removable`** installs the loader at the removable-media
+  path as well, for firmware that has no entry for the disk. Without it,
+  the install still checks that the firmware kept the entry
+  `grub-install` made (some do not: a VM without persistent EFI
+  variables, a board that drops entries it did not make); when it did
+  not, the loader goes to the removable-media path too, with a warning,
+  on an ESP the install formatted. A kept ESP's removable path may be
+  another system's (Windows' fallback) and is left alone, with a
+  warning saying how to boot the disk.
 - **`wipe`** other than `superblock` goes over the whole disk and takes as
   long as the disk is large.
 - **`services`** enables slinit services in the target, as `slinitctl

@@ -1789,6 +1789,9 @@ func (in *installer) bootloader() error {
 	if err := in.fillSpareESPs(esp, g.NoNVRAM); err != nil {
 		return err
 	}
+	if err := in.keepBootable(esp, g); err != nil {
+		return err
+	}
 
 	// On a RAID install, record the arrays in /etc/mdadm.conf so the
 	// initramfs (and the booted system) assemble them by UUID, and force
