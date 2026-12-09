@@ -9,6 +9,7 @@
 package network
 
 import (
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"net"
@@ -70,10 +71,29 @@ func verifyWith(client *http.Client, url string) error {
 	defer client.CloseIdleConnections()
 	resp, err := client.Get(url)
 	if err != nil {
-		return fmt.Errorf("network: cannot reach %s: %w", url, err)
+		return fmt.Errorf("network: cannot reach %s: %w%s", url, err, clockHint(err))
 	}
 	resp.Body.Close()
 	return nil
+}
+
+// clockNow is this system's clock, as clockHint reports it. A variable
+// for tests.
+var clockNow = time.Now
+
+// clockHint says what to do about a certificate refused for its dates.
+// On new hardware, or after the firmware's battery died, the clock reads
+// a year long past, every certificate looks "not yet valid", and the
+// error alone points at the mirror. The clock is not set from the
+// network here: a time taken from an unauthenticated answer would let
+// whoever gave it decide which expired certificates pass.
+func clockHint(err error) string {
+	var cie x509.CertificateInvalidError
+	if !errors.As(err, &cie) || cie.Reason != x509.Expired {
+		return ""
+	}
+	return fmt.Sprintf(" - this system's clock reads %s UTC; if that is wrong, set it (date -u -s 'YYYY-MM-DD hh:mm') and try again",
+		clockNow().UTC().Format("2006-01-02 15:04"))
 }
 
 // WaitForConnectivity retries VerifyConnectivity until url answers or

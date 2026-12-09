@@ -69,6 +69,13 @@ change.
   machine restarts, whether the operator restarts it or `power-state`
   does: a firmware that still lists the medium first boots the
   installer again.
+- **A mirror refused for its certificate's dates names the clock.** On
+  new hardware, or after the firmware's battery died, the live clock
+  reads a date long past, and the check of the mirror failed with
+  "x509: certificate has expired or is not yet valid", which points at
+  the mirror. The error now says what the clock reads and how to set
+  it. The clock is not set from the network: a time from an
+  unauthenticated answer would decide which certificates pass.
 
 ### Security
 
