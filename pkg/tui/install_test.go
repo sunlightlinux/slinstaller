@@ -63,7 +63,7 @@ func TestDoneScreenButtons(t *testing.T) {
 func TestRunningViewShowsSteps(t *testing.T) {
 	m := installModel{width: 80, height: 24, phase: phaseRunning, ch: make(chan tea.Msg, 1),
 		bar: progress.New(), spin: spinner.New(spinner.WithSpinner(spinner.Line)), steps: newSteps()}
-	nm, _ := m.Update(stageMsg{done: 4, total: 12, name: "base-install"})
+	nm, _ := m.Update(stageMsg{done: 4, total: len(controller.StageNames()), name: "base-install"})
 	m = nm.(installModel)
 	v := stripANSIForTest(m.View())
 

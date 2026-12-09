@@ -371,7 +371,7 @@ saying what goes where.
 | `uuid` | a filesystem | its UUID (a volume id for vfat) |
 | `passno`, `freq` | a filesystem | its fstab fsck pass and dump frequency |
 | `metadata: "1.0"` | a `raid` entry | the array's superblock format |
-| `stage-hooks: { partition: [...] }` | the config | commands after a named stage |
+| `stage-hooks: { partition: [...] }` | the config | commands after a named stage (any but `pre-install`, `post-install` and `verify`) |
 | `install-type: server` / `desktop` | the config | a larger smallest root (4 GB / 20 GB) |
 | `kernel-fallback: linux-lts` | the config | the kernel to try when the configured one cannot be installed |
 | `power-state-delay: 30` | the config | seconds before the machine reboots or powers off |

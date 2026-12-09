@@ -10,6 +10,31 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- **A last stage, `verify`, checks that the installed system can boot.**
+  Every stage checked its own commands, but nothing read back their sum:
+  a `grub-mkconfig` that probed the wrong root, a post-install hook that
+  removed an initramfs or made a filesystem again, a loader that never
+  reached the ESP, each ended in "Install complete." and a machine that
+  stopped at the firmware or in the initramfs. After the post-install
+  hooks, `verify` reads the boot chain from the target, without running
+  a command: the loader on the ESP (`EFI/Sunlight/grubx64.efi`, and
+  `EFI/BOOT/BOOTX64.EFI` with `bootloader: removable`), the default
+  entry of `/boot/grub/grub.cfg`, its kernel and initramfs (present and
+  not empty), its `root=UUID=` against the filesystem the fstab mounts
+  at `/`, and its `init=` as a program inside the target (links followed
+  as the installed system follows them). A break fails the install with
+  every problem named at once; the install stays unfinished, so
+  `--apply --resume-from bootloader` writes the boot chain again. The
+  full-screen installer shows it as "Checking the system can boot".
+
+### Changes a config may notice
+
+- **`stage-hooks` cannot follow `verify`**: a hook after it would change
+  what was checked. `--through` and `--resume-from` accept `verify`, and
+  `report-url` reports one stage more.
+
 ## [2.10.3] - 2026-12-05
 
 A patch release with one fix: on the live medium, the check that the

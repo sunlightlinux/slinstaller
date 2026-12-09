@@ -165,6 +165,7 @@ any of them, and `--resume-from` restarts an unfinished install from
 pre-install hooks → partition → mount → bind /proc,/sys,/dev
   → base system (xbps) → fstab → swap file → bootloader (GRUB-EFI)
   → first-boot config → network → save config → post-install hooks
+  → verify (the installed system can boot)
 ```
 
 | Area | What it does |
@@ -181,6 +182,7 @@ pre-install hooks → partition → mount → bind /proc,/sys,/dev
 | **Edition** | Minimal Server (the default, `sunlight-base` alone), Server (plus a server's tools and all firmware) or Minimal KDE (a Plasma desktop with SDDM, NetworkManager, PipeWire and Bluetooth) — the `edition` key, since 2.9.0; see [config.md](doc/config.md#beyond-clr-installers-format) |
 | **Network** | `dhcpcd` (DHCP by default; static interfaces become `/etc/dhcpcd.conf` stanzas), or NetworkManager with the live system's Wi-Fi profiles carried over (`networkManager`, since 2.8.0; Minimal KDE implies it) |
 | **Hooks** | pre/post-install commands, chrooted or not, with `$chrootDir`/`$chrooted` |
+| **Verify** | the last stage reads the boot chain back from the target, after the hooks: the loader on the ESP (and the removable copy when asked for), the default entry of `grub.cfg`, its kernel and initramfs, its `root=` against the fstab's `/`, its `init=` inside the target. A break fails the install with every problem named, and `Install complete.` is not printed; the install stays resumable (`--resume-from bootloader`) |
 
 The interactive front-ends ([above](#installing-from-the-live-medium))
 produce the same config a file would, and the same core installs it —

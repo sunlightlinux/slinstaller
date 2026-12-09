@@ -248,6 +248,7 @@ func (in *installer) allStages() []stage {
 		{"network", in.network},
 		{"save-config", in.saveConfig},
 		{"post-install", in.postHooks},
+		{"verify", in.verify},
 	}
 }
 

@@ -103,6 +103,37 @@ func (o Options) Commands() ([][]string, error) {
 	return append(cmds, []string{"chroot", o.Root, "grub-mkconfig", "-o", configPath}), nil
 }
 
+// LoaderFiles are the files Commands' grub-install writes on the ESP,
+// relative to it: the loader under the bootloader id, and the copy at the
+// removable-media path when Removable asks for one. Firmware starts one of
+// them; with neither there, nothing boots.
+func (o Options) LoaderFiles() []string {
+	id := o.ID
+	if id == "" {
+		id = DefaultID
+	}
+	target := o.Target
+	if target == "" {
+		target = DefaultTarget
+	}
+	// GRUB's EFI image name: grub<arch>.efi, BOOT<ARCH>.EFI on the fallback
+	// path, with the firmware's short architecture names.
+	arch, _, _ := strings.Cut(target, "-")
+	switch arch {
+	case "x86_64":
+		arch = "x64"
+	case "i386":
+		arch = "ia32"
+	case "arm64":
+		arch = "aa64"
+	}
+	files := []string{"EFI/" + id + "/grub" + arch + ".efi"}
+	if o.Removable {
+		files = append(files, "EFI/BOOT/BOOT"+strings.ToUpper(arch)+".EFI")
+	}
+	return files
+}
+
 // TerminalConfig renders the /etc/default/grub lines for the options that
 // are not the command line: the serial terminal and probing for other
 // systems. "" when neither is asked for.

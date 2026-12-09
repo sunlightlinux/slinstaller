@@ -306,6 +306,7 @@ var stageLabels = map[string]string{
 	"network":      "Configuring the network",
 	"save-config":  "Saving the install configuration",
 	"post-install": "Running post-install hooks",
+	"verify":       "Checking the system can boot",
 }
 
 func stageLabel(name string) string {

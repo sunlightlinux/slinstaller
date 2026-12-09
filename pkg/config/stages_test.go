@@ -39,7 +39,7 @@ func TestStageHooksAndPowerDelayValidation(t *testing.T) {
 		t.Fatalf("Validate: %v", err)
 	}
 	// pre-install and post-install have their own lists; a typo is a typo.
-	for _, bad := range []string{"pre-install", "post-install", "bootloder"} {
+	for _, bad := range []string{"pre-install", "post-install", "verify", "bootloder"} {
 		c := btrfsConfig()
 		c.StageHooks = map[string][]*Hook{bad: {{Cmd: "true"}}}
 		if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "is not a stage hooks can follow") {

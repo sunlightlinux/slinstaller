@@ -11,15 +11,38 @@ import (
 // for kexec — the kernel, initramfs and command line of the default entry
 // in the target's grub.cfg — so the machine can go straight into the new
 // system without a trip through the firmware.
+func KexecCommand(root string) ([]string, error) {
+	e, err := DefaultEntry(root)
+	if err != nil {
+		return nil, err
+	}
+	cmd := []string{"kexec", "-l", e.Kernel}
+	if e.Initrd != "" {
+		cmd = append(cmd, "--initrd="+e.Initrd)
+	}
+	return append(cmd, "--append="+e.Cmdline), nil
+}
+
+// Entry is what a boot menu entry of the target's grub.cfg loads, its
+// files as paths in the mounted target.
+type Entry struct {
+	Kernel  string
+	Initrd  string // the last initrd image (the initramfs); "" when none
+	Cmdline string
+}
+
+// DefaultEntry reads the default entry of the target's grub.cfg: what the
+// machine boots when nobody touches the menu. Its kernel and initramfs
+// must be files in the target, or it is an error.
 //
 // The paths in grub.cfg are relative to the filesystem that holds /boot:
 // "/boot/vmlinuz-…" when /boot is part of the root, "/vmlinuz-…" when it is
 // a partition of its own. Both are looked for under the target.
-func KexecCommand(root string) ([]string, error) {
+func DefaultEntry(root string) (Entry, error) {
 	cfg := filepath.Join(root, "boot", "grub", "grub.cfg")
 	data, err := os.ReadFile(cfg)
 	if err != nil {
-		return nil, fmt.Errorf("grub: %w", err)
+		return Entry{}, fmt.Errorf("grub: %w", err)
 	}
 	def := 0
 	var entries [][]string // each menu entry's lines
@@ -43,7 +66,7 @@ func KexecCommand(root string) ([]string, error) {
 		}
 	}
 	if len(entries) == 0 {
-		return nil, fmt.Errorf("grub: %s has no menu entry", cfg)
+		return Entry{}, fmt.Errorf("grub: %s has no menu entry", cfg)
 	}
 	if def < 0 || def >= len(entries) {
 		def = 0
@@ -69,7 +92,7 @@ func KexecCommand(root string) ([]string, error) {
 		switch {
 		case len(f) >= 2 && (f[0] == "linux" || f[0] == "linuxefi") && kernel == "":
 			if kernel, err = find(f[1]); err != nil {
-				return nil, err
+				return Entry{}, err
 			}
 			cmdline = strings.Join(f[2:], " ")
 		case len(f) >= 2 && (f[0] == "initrd" || f[0] == "initrdefi") && initrd == "":
@@ -77,16 +100,12 @@ func KexecCommand(root string) ([]string, error) {
 			// microcode) before it, and kexec takes a single initrd —
 			// given the microcode alone, the kernel had no root to mount.
 			if initrd, err = find(f[len(f)-1]); err != nil {
-				return nil, err
+				return Entry{}, err
 			}
 		}
 	}
 	if kernel == "" {
-		return nil, fmt.Errorf("grub: the default entry of %s loads no kernel", cfg)
+		return Entry{}, fmt.Errorf("grub: the default entry of %s loads no kernel", cfg)
 	}
-	cmd := []string{"kexec", "-l", kernel}
-	if initrd != "" {
-		cmd = append(cmd, "--initrd="+initrd)
-	}
-	return append(cmd, "--append="+cmdline), nil
+	return Entry{Kernel: kernel, Initrd: initrd, Cmdline: cmdline}, nil
 }

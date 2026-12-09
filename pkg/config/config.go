@@ -464,10 +464,22 @@ type Media struct {
 }
 
 // StageNames are the install's stages, in order. Hooks may be attached to
-// any of them but the first and last, which have pre-install and
-// post-install.
+// any of them but pre-install and post-install, which have their own
+// lists, and verify, which checks the finished target: a hook after it
+// would change what was checked.
 var StageNames = []string{"pre-install", "partition", "mount", "meta-fs", "base-install", "fstab",
-	"swapfile", "bootloader", "first-boot", "network", "save-config", "post-install"}
+	"swapfile", "bootloader", "first-boot", "network", "save-config", "post-install", "verify"}
+
+// hookStages are the stages stage-hooks may follow.
+func hookStages() []string {
+	var s []string
+	for _, n := range StageNames {
+		if n != "pre-install" && n != "post-install" && n != "verify" {
+			s = append(s, n)
+		}
+	}
+	return s
+}
 
 // minRoot is the smallest root filesystem the config may ask for, and how
 // to say it.
@@ -1533,11 +1545,11 @@ func (c *Config) Validate() error {
 	}
 	for stage := range c.StageHooks {
 		known := false
-		for _, n := range StageNames[1 : len(StageNames)-1] {
+		for _, n := range hookStages() {
 			known = known || n == stage
 		}
 		if !known {
-			add("stage-hooks: %q is not a stage hooks can follow (%s)", stage, strings.Join(StageNames[1:len(StageNames)-1], ", "))
+			add("stage-hooks: %q is not a stage hooks can follow (%s)", stage, strings.Join(hookStages(), ", "))
 		}
 	}
 	switch c.PowerState {

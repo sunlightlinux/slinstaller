@@ -141,7 +141,7 @@ func TestResumeFromValidation(t *testing.T) {
 	for _, s := range in.stages() {
 		names = append(names, s.name)
 	}
-	if got := strings.Join(names, ","); got != "mount,meta-fs,bootloader,first-boot,network,save-config,post-install" {
+	if got := strings.Join(names, ","); got != "mount,meta-fs,bootloader,first-boot,network,save-config,post-install,verify" {
 		t.Errorf("stages from bootloader = %s", got)
 	}
 	if got := strings.Join(ResumableStages(), ","); !strings.HasPrefix(got, "base-install,fstab") || strings.Contains(got, "mount") {

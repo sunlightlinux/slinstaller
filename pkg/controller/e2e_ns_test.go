@@ -350,8 +350,10 @@ func (e *e2e) grubCfg() string {
 	if e.in.plan.ESPMountpoint() == "/boot" {
 		dir = ""
 	}
+	// The root grub-mkconfig probes is the filesystem mounted at /, the
+	// one the fstab names.
 	return "set default=0\nmenuentry 'Sunlight OS' {\n" +
-		"\tlinux " + dir + "/vmlinuz-7.3.0_1 root=UUID=x ro " + always + " " + normal + "\n" +
+		"\tlinux " + dir + "/vmlinuz-7.3.0_1 root=" + fstabRoot(e.root) + " ro " + always + " " + normal + "\n" +
 		"\tinitrd " + dir + "/initramfs-7.3.0_1.img\n}\n"
 }
 

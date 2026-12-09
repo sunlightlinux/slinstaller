@@ -357,7 +357,7 @@ func TestCrypttabStageIsANoOpWithoutEncryption(t *testing.T) {
 
 func TestStageNamesMatchTheStages(t *testing.T) {
 	names := StageNames()
-	if len(names) == 0 || names[0] != "pre-install" || names[len(names)-1] != "post-install" {
+	if len(names) == 0 || names[0] != "pre-install" || names[len(names)-1] != "verify" {
 		t.Fatalf("stage names = %v", names)
 	}
 	// The destructive step comes before anything is mounted or installed.
@@ -368,6 +368,7 @@ func TestStageNamesMatchTheStages(t *testing.T) {
 	for _, pair := range [][2]string{
 		{"partition", "mount"}, {"mount", "base-install"}, {"base-install", "fstab"},
 		{"fstab", "bootloader"}, {"bootloader", "first-boot"}, {"network", "save-config"},
+		{"post-install", "verify"},
 	} {
 		a, aok := idx[pair[0]]
 		b, bok := idx[pair[1]]

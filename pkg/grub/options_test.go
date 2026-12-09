@@ -73,3 +73,21 @@ func TestSerialTerminalFollowsTheKernelConsole(t *testing.T) {
 		t.Errorf("probe-other-os = %q", got)
 	}
 }
+
+// LoaderFiles names what Commands' grub-install writes, as the firmware
+// looks for it on each architecture.
+func TestLoaderFiles(t *testing.T) {
+	for _, tc := range []struct {
+		o    Options
+		want string
+	}{
+		{Options{}, "EFI/Sunlight/grubx64.efi"},
+		{Options{Removable: true}, "EFI/Sunlight/grubx64.efi EFI/BOOT/BOOTX64.EFI"},
+		{Options{ID: "Other", Target: "i386-efi", Removable: true}, "EFI/Other/grubia32.efi EFI/BOOT/BOOTIA32.EFI"},
+		{Options{Target: "arm64-efi", Removable: true}, "EFI/Sunlight/grubaa64.efi EFI/BOOT/BOOTAA64.EFI"},
+	} {
+		if got := strings.Join(tc.o.LoaderFiles(), " "); got != tc.want {
+			t.Errorf("%+v: %s, want %s", tc.o, got, tc.want)
+		}
+	}
+}

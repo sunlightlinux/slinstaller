@@ -4,8 +4,8 @@ _slinstaller() {
 	cur="${COMP_WORDS[COMP_CWORD]}"
 	prev="${COMP_WORDS[COMP_CWORD-1]}"
 	case "$prev" in
-	--through) COMPREPLY=($(compgen -W "pre-install partition mount meta-fs base-install fstab swapfile bootloader first-boot network save-config post-install" -- "$cur")); return ;;
-	--resume-from) COMPREPLY=($(compgen -W "base-install fstab swapfile bootloader first-boot network save-config post-install" -- "$cur")); return ;;
+	--through) COMPREPLY=($(compgen -W "pre-install partition mount meta-fs base-install fstab swapfile bootloader first-boot network save-config post-install verify" -- "$cur")); return ;;
+	--resume-from) COMPREPLY=($(compgen -W "base-install fstab swapfile bootloader first-boot network save-config post-install verify" -- "$cur")); return ;;
 	--completion) COMPREPLY=($(compgen -W "bash fish" -- "$cur")); return ;;
 	--arch|-b|--block-device|--crypt-file|--diagnostics|--discover|--extra-repo|--genpass|--image|--in-target|--keys|-l|--local-repo|--log|--log-level|--message-url|--packages|--repo|--report-url|--root|--swap-file-size|--template) COMPREPLY=($(compgen -f -- "$cur")); return ;;
 	esac
