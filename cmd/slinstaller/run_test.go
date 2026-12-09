@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sunlightlinux/slinstaller/pkg/config"
 	"github.com/sunlightlinux/slinstaller/pkg/system"
@@ -580,5 +581,34 @@ func TestDryRunWarnsOfPlainSwapBesideEncryptedRoot(t *testing.T) {
 	path = writeConfig(t, dir, cfg)
 	if _, errOut, _ = runWith(t, "", path); strings.Contains(errOut, "swap on") {
 		t.Errorf("warned of an encrypted swap:\n%s", errOut)
+	}
+}
+
+// After "Install complete.": where, how long, the log, and the medium out
+// before the restart, whoever makes it.
+func TestCompletionSummary(t *testing.T) {
+	for _, tc := range []struct {
+		logSaved bool
+		power    string
+		want     []string
+		not      []string
+	}{
+		{true, "", []string{"Sunlight is installed on /dev/sda, /dev/sdb (7m42s).", "/root/slinstaller.log", "Remove the installation medium, then reboot"}, nil},
+		{false, "reboot", []string{"Remove the installation medium now: the machine will restart."}, []string{"slinstaller.log"}},
+		{false, "poweroff", []string{"the machine will power off."}, nil},
+		{false, "halt", []string{"the machine will halt."}, nil},
+		{false, "kexec", nil, []string{"installation medium"}},
+	} {
+		got := completionSummary([]string{"/dev/sda", "/dev/sdb"}, 7*time.Minute+42*time.Second+300*time.Millisecond, tc.logSaved, tc.power)
+		for _, w := range tc.want {
+			if !strings.Contains(got, w) {
+				t.Errorf("%+v: missing %q:\n%s", tc, w, got)
+			}
+		}
+		for _, n := range tc.not {
+			if strings.Contains(got, n) {
+				t.Errorf("%+v: has %q:\n%s", tc, n, got)
+			}
+		}
 	}
 }

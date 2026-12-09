@@ -1222,12 +1222,15 @@ restart:
 	} else if !confirm(stdin, plan) {
 		return fmt.Errorf("aborted")
 	}
+	started := time.Now()
 	err = installStoppable(cfg, opts)
 	report.finish(err)
 	if err != nil {
 		reportFailure(diagnostics, cfg, logPath, err)
 		return err
 	}
+	// "Install complete." on a line of its own, as it always was: the
+	// ISO's serial harness waits for it.
 	fmt.Fprintln(os.Stderr, "\nInstall complete.")
 	if through == "" {
 		showMessage(cfg.MessageURL, postInstallMessage)
@@ -1236,17 +1239,42 @@ restart:
 		fmt.Fprintf(os.Stderr, "(stopped after stage %q; target left mounted at %s)\n", through, root)
 		return nil
 	}
-	// Not with postArchive: false, which keeps it off the target. (A copy
-	// that failed was warned about where it failed.)
-	if logPath != "" && (cfg.PostArchive == nil || *cfg.PostArchive) {
-		fmt.Fprintln(os.Stderr, "The install log is saved in /root/slinstaller.log on the installed system.")
-	}
+	fmt.Fprint(os.Stderr, completionSummary(plan.DiskList(), time.Since(started),
+		logPath != "" && (cfg.PostArchive == nil || *cfg.PostArchive), cfg.PowerAction()))
 	// postReboot: an unattended install that should come up into the new
 	// system reboots once the full run has finished (not a staged --through).
 	if action := cfg.PowerAction(); action != "" {
 		return powerAfter(action, cfg.PowerStateDelay)
 	}
 	return nil
+}
+
+// completionSummary is what a finished install says after "Install
+// complete.": where it went and how long it took, where its log is kept
+// (not with postArchive: false, which keeps it off the target; a copy
+// that failed was warned about where it failed), and what to do next.
+// The live medium is to come out before the machine restarts, whether
+// the operator restarts it or the config's power-state does: a firmware
+// that still lists the medium first boots the installer again.
+func completionSummary(disks []string, took time.Duration, logSaved bool, power string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Sunlight is installed on %s (%s).\n", strings.Join(disks, ", "), took.Round(time.Second))
+	if logSaved {
+		b.WriteString("The install log is saved in /root/slinstaller.log on the installed system.\n")
+	}
+	switch power {
+	case "":
+		b.WriteString("Remove the installation medium, then reboot into the installed system.\n")
+	case "kexec":
+		// Straight into the new kernel: the firmware is not involved.
+	default:
+		verb := map[string]string{"reboot": "restart", "poweroff": "power off"}[power]
+		if verb == "" {
+			verb = power
+		}
+		fmt.Fprintf(&b, "Remove the installation medium now: the machine will %s.\n", verb)
+	}
+	return b.String()
 }
 
 // proxyVars are the environment variables a config's proxy sets.

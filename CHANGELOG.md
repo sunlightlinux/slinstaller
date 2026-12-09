@@ -62,6 +62,13 @@ change.
   system knows them, the old defaults for the rest. The prompt flow asks
   no new question (a serial harness answers by order) and shows them in
   its summary.
+- **A finished install says what to do next.** After "Install
+  complete." (kept on its own line: harnesses wait for it), the plain
+  and file front-ends say which disks the system is on and how long the
+  install took, and to take the installation medium out before the
+  machine restarts, whether the operator restarts it or `power-state`
+  does: a firmware that still lists the medium first boots the
+  installer again.
 
 ### Security
 
