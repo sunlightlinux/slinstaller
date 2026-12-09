@@ -117,7 +117,8 @@ for them (see [`completions/`](completions)).
 3. Over a serial console or a pipe, or with `--text`, it is a plain
    prompt flow instead: disk, root filesystem, encryption, swap,
    hostname and one administrator. It has no edition or network
-   questions, so it installs Minimal Server on dhcpcd.
+   questions, so it installs Minimal Server on dhcpcd, or the edition
+   `--edition` names (`slinstaller --text --edition server`).
 
 Both start from the live system's time zone, console keymap and
 language (`/etc/localtime`, `KEYMAP` in `/etc/rc.conf`, `LANG` in

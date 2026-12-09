@@ -11,6 +11,7 @@ complete -c slinstaller -l copy-network -d 'copy the live system\'s network conf
 complete -c slinstaller -l crypt-file -r -d 'read the LUKS passphrase from this file'
 complete -c slinstaller -l diagnostics -r -d 'where a failed install saves its diagnostics archive'
 complete -c slinstaller -l discover -r -d 'print a config describing the layout already on this disk'
+complete -c slinstaller -l edition -r -d 'what to install'
 complete -c slinstaller -l extra-repo -r -d 'comma-separated remote xbps repositories searched ahead of --repo'
 complete -c slinstaller -l force-destructive -d 'wipe a target disk even when a RAID array or LVM volume group on it also uses another disk, which that breaks'
 complete -c slinstaller -l genpass -r -d 'print the crypt hash of this password for a config\'s users, and exit'

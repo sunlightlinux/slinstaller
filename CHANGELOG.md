@@ -56,6 +56,16 @@ change.
   what is not protected (a config is the operator's code; images carry
   no signature; `message-url` may be plain http).
 
+- **`--edition`** names what to install (`minimal-server`, `server`,
+  `kde-minimal`), as the config's `edition` does. It replaces a config
+  file's edition; the full-screen installer starts Choose Edition on
+  it; the prompt flow, which asks no edition question, installs it and
+  shows it in its summary. A name it does not know is refused before
+  anything is asked.
+- **The dry run says what it installs**: the edition and the package
+  set (base, layout tools, edition, kernel, the config's packages), or
+  the image, after the partition commands it always showed.
+
 ### Changed
 
 - **The installers start from the live system's locale.** Both

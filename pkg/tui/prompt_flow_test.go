@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/sunlightlinux/slinstaller/pkg/config"
 )
 
 // fakeLsblk puts an lsblk that prints the given devices first on PATH.
@@ -232,5 +234,28 @@ func TestPromptInstallKeepsTheLiveLocale(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "Locale:      en_US.UTF-8, keyboard de, UTC (as this system)") {
 		t.Errorf("summary:\n%s", out.String())
+	}
+}
+
+// --edition reaches the prompt flow's config and summary without a
+// question of its own.
+func TestPromptInstallEdition(t *testing.T) {
+	if _, err := cryptHash("probe-password"); err != nil {
+		t.Skipf("no openssl to hash the password with: %v", err)
+	}
+	fakeLsblk(t, twoDisks)
+	var out bytes.Buffer
+	in := answers("1", "", "", "", "", "", "", "correct horse", "correct horse", "y")
+	cfg, _, err := RunText(in, &out, TextOptions{Edition: config.EditionServer})
+	if err != nil {
+		t.Fatalf("RunText: %v\n%s", err, out.String())
+	}
+	if cfg.Edition != config.EditionServer || !strings.Contains(out.String(), "Edition:     Sunlight Linux Server") {
+		t.Errorf("edition %q, summary:\n%s", cfg.Edition, out.String())
+	}
+	out.Reset()
+	cfg, _, _ = RunText(answers("1", "", "", "", "", "", "", "correct horse", "correct horse", "y"), &out, TextOptions{})
+	if cfg.Edition != "" || !strings.Contains(out.String(), "Edition:     Sunlight Linux Minimal Server") {
+		t.Errorf("default edition %q, summary:\n%s", cfg.Edition, out.String())
 	}
 }

@@ -612,3 +612,24 @@ func TestCompletionSummary(t *testing.T) {
 		}
 	}
 }
+
+// --edition: a name it does not know is refused before anything; on a
+// config file it replaces the config's edition, and the dry run says what
+// the edition installs.
+func TestEditionFlag(t *testing.T) {
+	if _, _, err := runWith(t, "", "--edition", "kde"); err == nil || !strings.Contains(err.Error(), `--edition "kde" is not one of minimal-server, server, kde-minimal`) {
+		t.Errorf("unknown edition: %v", err)
+	}
+	dir := t.TempDir()
+	bin := onlyTools(t, dir)
+	path := writeConfig(t, dir, plainConfig())
+	setListing(t, bin, `{"name":"slitest0","path":"`+testDisk+`","size":64000000000,"type":"disk"}`)
+	_, errOut, err := runWith(t, "", path)
+	if err != nil || !strings.Contains(errOut, "Installs Sunlight Linux Minimal Server: sunlight-base ") {
+		t.Errorf("default edition: %v\n%s", err, errOut)
+	}
+	_, errOut, err = runWith(t, "", "--edition", "server", path)
+	if err != nil || !strings.Contains(errOut, "Installs Sunlight Linux Server: sunlight-base ") || !strings.Contains(errOut, " linux-firmware") {
+		t.Errorf("--edition server: %v\n%s", err, errOut)
+	}
+}

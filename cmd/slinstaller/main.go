@@ -167,6 +167,8 @@ func run(args []string) error {
 	fs.BoolVar(&allowInsecure, "allow-insecure-http", false, "allow plain http:// for the repository, a config, image or report URL, and https-to-http redirects (the config's allowInsecureHTTP)")
 	var swapFileSize string
 	fs.StringVar(&swapFileSize, "swap-file-size", "", "create a swap file of this size, e.g. 2G (the config's swapFileSize)")
+	var edition string
+	fs.StringVar(&edition, "edition", "", "what to install: "+strings.Join(config.EditionNames(), ", ")+" (the config's edition); the interactive installers start from it")
 	var logLevel int
 	fs.IntVar(&logLevel, "log-level", 3,
 		"how much of the install is shown on the terminal: 5 (verbose), 4 (debug) and 3 (info) show every command and its output, 2 (warning) and 1 (error) only the stages and the result; others are clamped to 1-5; the log file always has everything (clr-installer's levels)")
@@ -255,6 +257,12 @@ func run(args []string) error {
 	// run, which stops before them, may ask for one.
 	if apply && arch != "" && through == "" && !strings.HasPrefix(arch, hostXBPSArch()) {
 		return fmt.Errorf("--arch %s is not this machine's (%s): its packages cannot be configured here; use it only with --through", arch, hostXBPSArch())
+	}
+
+	// Before anything is asked: a misspelt edition found after the wizard
+	// would throw its answers away.
+	if _, ok := config.LookupEdition(edition); !ok {
+		return fmt.Errorf("--edition %q is not one of %s", edition, strings.Join(config.EditionNames(), ", "))
 	}
 
 	// clr-installer's levels are 1 to 5 (5 verbose, shown here as 4) and
@@ -436,13 +444,13 @@ restart:
 		// Full-screen wizard on a real terminal; the plain prompt flow
 		// over a serial console or a pipe, where it would not render.
 		if !textUI && fullScreenCapable() {
-			cfg, interactivePass, err = tui.RunFullscreen(skipSize, skipAll, forceDestructive)
+			cfg, interactivePass, err = tui.RunFullscreen(skipSize, skipAll, forceDestructive, edition)
 			fullscreen = true
 		} else {
 			// --text, a pipe/file, a dumb/unset TERM, or a terminal that
 			// cannot report its size (typically a serial console): drive the
 			// plain prompt flow, which needs none of that.
-			cfg, interactivePass, err = tui.RunText(stdin, os.Stderr, tui.TextOptions{Force: forceDestructive, SkipSize: skipSize || skipAll})
+			cfg, interactivePass, err = tui.RunText(stdin, os.Stderr, tui.TextOptions{Force: forceDestructive, SkipSize: skipSize || skipAll, Edition: edition})
 		}
 		apply = true
 	default:
@@ -515,6 +523,12 @@ restart:
 	}
 	if swapFileSize != "" {
 		cfg.SwapFileSize = swapFileSize
+	}
+	// The interactive installers took it as where they start, and the
+	// operator may have chosen another there: only a config file's is
+	// replaced.
+	if edition != "" && len(rest) > 0 {
+		cfg.Edition = edition
 	}
 	if image != "" {
 		// A flag's relative path is the shell's, from the current directory
@@ -625,6 +639,13 @@ restart:
 	}
 
 	if !apply && !systemCheck {
+		// What goes on the disk, not only how it is cut: the edition and
+		// its packages were nowhere in the dry run.
+		if cfg.Image != "" {
+			fmt.Fprintf(os.Stderr, "\nInstalls %s from the image %s.\n", cfg.EditionInfo().Title, cfg.Image)
+		} else {
+			fmt.Fprintf(os.Stderr, "\nInstalls %s: %s.\n", cfg.EditionInfo().Title, strings.Join(installPackages(pkgs, plan, cfg), " "))
+		}
 		if sum, err := config.ParseSHA256(cfg.ImageSHA256); err == nil && cfg.Image != "" {
 			fmt.Fprintf(os.Stderr, "\n%s will be checked against sha256 %s: %s.\n", cfg.Image, sum, sumWhen(cfg.Image, false))
 		}

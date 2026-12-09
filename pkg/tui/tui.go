@@ -44,6 +44,10 @@ type TextOptions struct {
 	// it, a swap that leaves the root less than its minimum is asked
 	// again, as the installer's fit check refuses it after the questions.
 	SkipSize bool
+	// Edition is --edition: what is installed, "" for Minimal Server.
+	// This flow does not ask (a serial harness answers by order); it says
+	// it in the summary.
+	Edition string
 }
 
 // RunText is Run with the command line's options.
@@ -98,7 +102,7 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 		if err := config.ValidSwapSize(size); err != nil || opts.SkipSize {
 			return err
 		}
-		c := assemble(assembly{Disk: disk.Name, RootFS: fs, Encrypt: encrypt, Swap: swap, SwapSize: size})
+		c := assemble(assembly{Disk: disk.Name, RootFS: fs, Encrypt: encrypt, Swap: swap, SwapSize: size, Edition: opts.Edition})
 		plan, err := c.Plan()
 		if err != nil {
 			return nil // the installer's validation says what is wrong
@@ -153,7 +157,7 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 		Disk: disk.Name, RootFS: fs, Encrypt: encrypt,
 		Swap: swap, SwapSize: swapSize,
 		Hostname: hostname, Login: login, PassHash: hash,
-		Timezone: tz, Keyboard: keymap, Language: lang,
+		Timezone: tz, Keyboard: keymap, Language: lang, Edition: opts.Edition,
 	})
 
 	// Keep the live system's consoles for the installed one, as the
@@ -164,6 +168,7 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 
 	summarise(w, disk, fs, encrypt, swap, swapSize, hostname, login)
 	fmt.Fprintf(w, "  Locale:      %s, keyboard %s, %s (as this system)\n", cfg.Language, cfg.Keyboard, cfg.Timezone)
+	fmt.Fprintf(w, "  Edition:     %s\n", editionTitle(cfg.Edition))
 	fmt.Fprintf(w, "  Kernel:      %s profile\n", cfg.KernelProfile)
 	if len(consoles) > 0 {
 		fmt.Fprintf(w, "  Console:     %s (kept from this system)\n", strings.Join(consoles, " "))
@@ -204,6 +209,7 @@ type assembly struct {
 	PassHash        string
 	// Timezone, Keyboard and Language; empty is UTC, us and en_US.UTF-8.
 	Timezone, Keyboard, Language string
+	Edition                      string // "" is the default edition
 }
 
 // partDevName is the bare partition name for partition n on a disk
@@ -254,6 +260,9 @@ func assemble(a assembly) *config.Config {
 	}
 	if a.Swap == "file" {
 		cfg.SwapFileSize = a.SwapSize
+	}
+	if a.Edition != config.EditionMinimalServer {
+		cfg.Edition = a.Edition
 	}
 	return cfg
 }
