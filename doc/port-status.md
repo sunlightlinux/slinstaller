@@ -9,11 +9,11 @@ is GPL-3.0 and a design reference only (see
 — and it drops everything Clear Linux- or systemd-specific. "Ported" below
 means the feature exists in slinstaller, not that code was carried over.
 
-_Snapshot: 2026-12-09, v2.10.3 and [Unreleased] (2.4.0 added
+_Snapshot: 2026-12-09, v2.11.0 (2.4.0 added
 `services`, 2.5.0 no feature of its own, 2.6.0 the hostonly initramfs,
 2.7.0 a generic initramfs without graphics drivers and a 1G ESP in the
 layouts it writes, 2.8.0 `networkManager`, 2.9.0 `edition`, 2.10.x
-fixes and Minimal KDE's packages; unreleased: the `verify` stage,
+fixes and Minimal KDE's packages, 2.11.0 the `verify` stage,
 image sums, `--edition`, nothing of clr-installer's). Update as the
 port proceeds._
 
@@ -97,7 +97,7 @@ arrays, `kernel-remove`, `--json-yaml` and installer messages
 
 Then `power-state: kexec` and `system-upgrade`.
 
-Then, unreleased: a last `verify` stage that reads the boot chain back
+Then, in 2.11.0: a last `verify` stage that reads the boot chain back
 from the target, the loader at the removable-media path when the
 firmware drops the boot entry, `image-sha256` and `disk-image-sha256`,
 `--edition`, and front-ends that start from the live system's locale.

@@ -10,6 +10,20 @@ change.
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-09
+
+A minor release for a stabler and safer install. A last stage,
+`verify`, reads the installed boot chain back and fails an install that
+would not boot; the interactive installers refuse guessable passwords
+and encrypt the swap beside an encrypted root; images can be pinned by
+their sha256; `--edition` reaches the serial prompt flow. An unchanged
+config installs what it did, with one more stage at the end (see
+"Changes a config may notice"). No VM install was made before this cut:
+`verify`, the encrypted swap at boot, the removable-path fallback and
+the wipe after a disk image's sum fails are covered by unit and
+user-namespace tests only. The prompts refuse `sunlight` as a password:
+a harness that types it must be given another.
+
 ### Added
 
 - **A last stage, `verify`, checks that the installed system can boot.**
