@@ -1075,3 +1075,55 @@ func TestValidateConsoleLogLevelRange(t *testing.T) {
 		t.Errorf("log level 3 rejected: %v", err)
 	}
 }
+
+func TestWeakSecret(t *testing.T) {
+	for _, tc := range []struct {
+		secret  string
+		context []string
+		weak    bool
+	}{
+		{"aaaaaaaa", nil, true},
+		{"        ", nil, true},
+		{"12345678", nil, true},
+		{"87654321", nil, true},
+		{"abcdefgh", nil, true},
+		{"HGFEDCBA", nil, true},
+		{"qwertyui", nil, true},
+		{"poiuytre", nil, true},
+		{"asdfghjk", nil, true},
+		{"1234567890", nil, true},
+		{"Password", nil, true},
+		{"PASSWORD1", nil, true},
+		{"iloveyou", nil, true},
+		{"SunLight", nil, true},
+		{"sunlight1", nil, true},
+		{"trustno1", nil, true},
+		{"myionutpw1", []string{"ionut"}, true},
+		{"x-SUNBOX-9z", []string{"sunbox"}, true},
+		{"bob12345", []string{"bob"}, true},  // 3 characters: at the start
+		{"12345Bob", []string{"bob"}, true},  // or at the end
+		{"xxbobxx9", []string{"bob"}, false}, // but not inside
+		{"lionheart", []string{"ion"}, false},
+		{"x-sunb-9z", []string{"sunb"}, true}, // 4: anywhere
+		{"1234567x", nil, false},
+		{"12345679", nil, false},
+		{"abcdefgz", nil, false},
+		{"aaaaaaab", nil, false},
+		{"qwertyux", nil, false},
+		{"correct horse", nil, false},
+		{"tr0ub4dor&3", nil, false},
+		{"password-is-long-enough", nil, false},
+		{"myionutpw1", []string{"io"}, false}, // under 3 characters: skipped
+		{"myionutpw1", []string{"", "other"}, false},
+		{"", nil, false}, // length is ValidPassword's business
+		{"a", nil, false},
+	} {
+		err := WeakSecret(tc.secret, tc.context...)
+		if (err != nil) != tc.weak {
+			t.Errorf("WeakSecret(%q, %q) = %v, want weak=%v", tc.secret, tc.context, err, tc.weak)
+		}
+		if err != nil && !strings.Contains(err.Error(), "too easy to guess") {
+			t.Errorf("WeakSecret(%q) reason = %q", tc.secret, err)
+		}
+	}
+}

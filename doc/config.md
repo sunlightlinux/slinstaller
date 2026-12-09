@@ -52,6 +52,12 @@ crypt hash for `users[].password`. `slinstaller config.yaml` without
 `--apply` prints the plan and touches nothing; `--system-check
 config.yaml` also checks this machine (tools, disks, repository).
 
+The interactive installers (prompt flow and full-screen wizard) also refuse
+an obviously weak account password or LUKS passphrase: one holding the login
+name or hostname, one character repeated, a straight keyboard, alphabet or
+digit run (`12345678`, `qwertyui`), or one of a short list of the most
+common passwords. Config files and `--genpass` are not held to this.
+
 ## Validation rules
 
 Besides the obvious (one root, an ESP, known filesystems, crypt hashes

@@ -28,6 +28,16 @@ change.
   every problem named at once; the install stays unfinished, so
   `--apply --resume-from bootloader` writes the boot chain again. The
   full-screen installer shows it as "Checking the system can boot".
+- **The interactive installers refuse a guessable password or LUKS
+  passphrase.** Length was the only rule, so `password1`, `12345678` or
+  the hostname itself became root's way in over SSH, or the key to the
+  disk. The prompt flow and the full-screen wizard now refuse, with the
+  reason, a secret that holds the login or the hostname (anywhere from 4
+  characters, at its start or end for 3), one character repeated, a
+  straight keyboard, alphabet or digit run (`qwertyui`, `87654321`), or
+  one of 36 of the most common passwords, `sunlight` among them. A
+  config file carries crypt hashes and is not held to it, nor are
+  `--genpass` and `--crypt-file`.
 
 ### Changes a config may notice
 

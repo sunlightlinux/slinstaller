@@ -30,6 +30,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/sunlightlinux/slinstaller/pkg/mdadm"
 	"github.com/sunlightlinux/slinstaller/pkg/network"
@@ -1304,6 +1305,75 @@ func ValidPassword(pw string) error {
 		return fmt.Errorf("password must be at most %d characters", MaxPasswordLength)
 	}
 	return nil
+}
+
+// commonSecrets are passwords that pass the length check and are tried first
+// by anyone guessing; compared case-insensitively by WeakSecret.
+var commonSecrets = map[string]bool{
+	"password": true, "password1": true, "password12": true, "password123": true,
+	"passw0rd": true, "p@ssw0rd": true, "iloveyou": true, "sunshine": true,
+	"princess": true, "football": true, "baseball": true, "basketball": true,
+	"welcome1": true, "welcome123": true, "admin123": true, "administrator": true,
+	"letmein1": true, "letmein123": true, "qwerty123": true, "qwertyuiop": true,
+	"11111111": true, "00000000": true, "trustno1": true, "monkey123": true,
+	"dragon123": true, "superman": true, "starwars": true, "whatever": true,
+	"changeme": true, "sunlight": true, "sunlight1": true, "sunlight123": true,
+	"linux123": true, "abc12345": true, "123456789": true, "1q2w3e4r": true,
+}
+
+// keySequences are the runs a keyboard or the alphabet makes; a secret that
+// is a stretch of one of them, forwards or backwards, is refused.
+var keySequences = []string{
+	"abcdefghijklmnopqrstuvwxyz", "01234567890", "1234567890",
+	"qwertyuiop", "asdfghjkl", "zxcvbnm",
+}
+
+// WeakSecret refuses a password or passphrase that is obviously guessable:
+// one that holds a context word (the login name, the hostname: anywhere in
+// it from 4 characters, at its start or end for 3, words under 3
+// skipped — a login "ion" must not refuse "lionheart"), one character
+// repeated, a straight keyboard,
+// alphabet or digit run, or one of the most common passwords. The error says
+// why. It is for what is typed at the prompts; a config file's secrets are
+// not run through it.
+func WeakSecret(secret string, context ...string) error {
+	lower := strings.ToLower(secret)
+	for _, w := range context {
+		w = strings.ToLower(w)
+		n := utf8.RuneCountInString(w)
+		if n >= 4 && strings.Contains(lower, w) ||
+			n == 3 && (strings.HasPrefix(lower, w) || strings.HasSuffix(lower, w)) {
+			return fmt.Errorf("too easy to guess: it contains the login name or hostname")
+		}
+	}
+	rs := []rune(lower)
+	repeated := len(rs) > 1
+	for _, r := range rs {
+		if r != rs[0] {
+			repeated = false
+			break
+		}
+	}
+	if repeated {
+		return fmt.Errorf("too easy to guess: one character repeated")
+	}
+	for _, seq := range keySequences {
+		if len(rs) > 1 && (strings.Contains(seq, lower) || strings.Contains(reverseString(seq), lower)) {
+			return fmt.Errorf("too easy to guess: a straight run of keys or characters")
+		}
+	}
+	if commonSecrets[lower] {
+		return fmt.Errorf("too easy to guess: it is one of the most common passwords")
+	}
+	return nil
+}
+
+func reverseString(s string) string {
+	r := []rune(s)
+	for i, j := 0, len(r)-1; i < j; i, j = i+1, j-1 {
+		r[i], r[j] = r[j], r[i]
+	}
+	return string(r)
 }
 
 // looksHashed reports whether s is a crypt(3) hash ($id$...$...) rather

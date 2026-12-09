@@ -165,7 +165,11 @@ func (m model) updateUserForm(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 			m.userForm.UserName = v
 		case userStepPassword: // not trimmed
-			if err := config.ValidPassword(m.input.Value()); err != nil {
+			err := config.ValidPassword(m.input.Value())
+			if err == nil {
+				err = config.WeakSecret(m.input.Value(), m.userForm.Login, m.hostname)
+			}
+			if err != nil {
 				m.formErr = err.Error()
 				return m, nil
 			}
@@ -317,7 +321,7 @@ func (m model) userFormView() string {
 	case 1:
 		title, hint = "User Name", "the full name (optional)"
 	case userStepPassword:
-		title, hint = "Password", fmt.Sprintf("at least %d characters, not shown as you type", config.MinPasswordLength)
+		title, hint = "Password", fmt.Sprintf("at least %d characters, not a guessable one; not shown as you type", config.MinPasswordLength)
 	case userStepConfirm:
 		title, hint = "Confirm Password", "type the password again"
 	}

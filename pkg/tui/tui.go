@@ -131,7 +131,12 @@ func RunText(in *bufio.Reader, w io.Writer, opts TextOptions) (*config.Config, s
 		fmt.Fprintf(w, "  %v, try again\n", err)
 		login = promptDefault(in, w, "Username", "user")
 	}
-	pw, err := promptValidSecret(in, w, "Password for "+login, config.ValidPassword)
+	pw, err := promptValidSecret(in, w, "Password for "+login, func(s string) error {
+		if err := config.ValidPassword(s); err != nil {
+			return err
+		}
+		return config.WeakSecret(s, login, hostname)
+	})
 	if err != nil {
 		return nil, "", err
 	}
@@ -312,7 +317,12 @@ func promptDefaultErr(in *bufio.Reader, w io.Writer, label, def string) (string,
 // PromptNewPassphrase reads a new LUKS passphrase, twice, until it is valid
 // and the two entries match. It returns ErrNoInput if the input ends first.
 func PromptNewPassphrase(in *bufio.Reader, w io.Writer) (string, error) {
-	return promptValidSecret(in, w, "LUKS passphrase", config.ValidPassphrase)
+	return promptValidSecret(in, w, "LUKS passphrase", func(s string) error {
+		if err := config.ValidPassphrase(s); err != nil {
+			return err
+		}
+		return config.WeakSecret(s)
+	})
 }
 
 // promptValidSecret asks for a secret until valid accepts it, saying why

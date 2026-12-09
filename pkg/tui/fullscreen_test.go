@@ -410,7 +410,7 @@ func TestManageUserEditsRow(t *testing.T) {
 	// Start with one admin user, then edit it: change the name and make it
 	// non-admin, keeping the count at one.
 	m := newModel(oneDisk())
-	m.users = []userEntry{{Login: "ionut", UserName: "Old", Password: "password1", Admin: true}}
+	m.users = []userEntry{{Login: "ionut", UserName: "Old", Password: "plum-Orbit-47", Admin: true}}
 	m.view = viewUserList
 	m.userCursor = 0
 
@@ -431,7 +431,7 @@ func TestManageUserEditsRow(t *testing.T) {
 		t.Fatalf("edit changed the count to %d", len(m.users))
 	}
 	u := m.users[0]
-	if u.Login != "ionut" || u.UserName != "New Name" || u.Password != "password1" || u.Admin {
+	if u.Login != "ionut" || u.UserName != "New Name" || u.Password != "plum-Orbit-47" || u.Admin {
 		t.Fatalf("edited user wrong: %+v", u)
 	}
 }

@@ -595,7 +595,11 @@ func (m model) updatePopup(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		v := m.input.Value()
 		if m.passFirst == "" {
-			if err := config.ValidPassphrase(v); err != nil {
+			err := config.ValidPassphrase(v)
+			if err == nil {
+				err = config.WeakSecret(v)
+			}
+			if err != nil {
 				m.popupErr = err.Error()
 				return m, nil
 			}
