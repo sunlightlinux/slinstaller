@@ -596,6 +596,11 @@ func TestAutoUpdate(t *testing.T) {
 		if err != nil || !strings.Contains(string(svc), "cron-calendar = daily") {
 			t.Fatalf("on=%v: service file %q, %v", on, svc, err)
 		}
+		// slinit reads $$ as $: what it runs is the script.
+		want := `cron-command = /bin/sh -c "` + strings.ReplaceAll(SystemUpdateScript, "$", "$$") + `"` + "\n"
+		if !strings.Contains(string(svc), want) || strings.Contains(SystemUpdateScript, "xbps-install -Syu xbps") {
+			t.Errorf("on=%v: cron-command is not the update script:\n%s", on, svc)
+		}
 		target, err := os.Readlink(filepath.Join(root, "etc", "slinit.d", "boot.d", AutoUpdateServiceName))
 		if on && target != "/etc/slinit.d/"+AutoUpdateServiceName {
 			t.Errorf("on: boot.d link = %q, %v", target, err)
@@ -603,6 +608,58 @@ func TestAutoUpdate(t *testing.T) {
 		if !on && err == nil {
 			t.Errorf("off: service is enabled (link to %q)", target)
 		}
+	}
+}
+
+// SystemUpdateScript, run by /bin/sh against an xbps-install that
+// records its arguments and exits as told: xbps is updated by itself only
+// when the system update says a newer xbps comes first (16), and a
+// failure is the script's status.
+func TestSystemUpdateScript(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		exits []int // the status of each call in turn; 0 after the list
+		calls string
+		rv    int
+	}{
+		{"up to date", nil, "-Syu\n", 0},
+		{"something updated", []int{0}, "-Syu\n", 0},
+		{"xbps first", []int{16}, "-Syu\n-yu xbps\n-yu\n", 0},
+		{"the sync fails", []int{19}, "-Syu\n", 19},
+		{"xbps cannot be updated", []int{16, 8}, "-Syu\n-yu xbps\n", 8},
+		{"the update after xbps fails", []int{16, 0, 22}, "-Syu\n-yu xbps\n-yu\n", 22},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			var exits strings.Builder
+			for _, e := range c.exits {
+				fmt.Fprintf(&exits, "%d\n", e)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "exits"), []byte(exits.String()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			fake := "#!/bin/sh\n" +
+				"echo \"$*\" >> \"$D/calls\"\n" +
+				"n=$(wc -l < \"$D/calls\")\n" +
+				"rv=$(sed -n \"${n}p\" \"$D/exits\")\n" +
+				"exit ${rv:-0}\n"
+			if err := os.WriteFile(filepath.Join(dir, "xbps-install"), []byte(fake), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("/bin/sh", "-c", SystemUpdateScript)
+			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "D="+dir)
+			err := cmd.Run()
+			rv := 0
+			if ee, ok := err.(*exec.ExitError); ok {
+				rv = ee.ExitCode()
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			calls, _ := os.ReadFile(filepath.Join(dir, "calls"))
+			if rv != c.rv || string(calls) != c.calls {
+				t.Errorf("status %d, calls\n%s\nwant status %d, calls\n%s", rv, calls, c.rv, c.calls)
+			}
+		})
 	}
 }
 

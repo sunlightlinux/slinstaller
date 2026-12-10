@@ -10,6 +10,7 @@ import (
 
 	"github.com/sunlightlinux/slinstaller/pkg/blockdev"
 	"github.com/sunlightlinux/slinstaller/pkg/config"
+	"github.com/sunlightlinux/slinstaller/pkg/system"
 )
 
 // A stage that failed part of the way through is run again from its start
@@ -205,7 +206,7 @@ func TestSystemUpgrade(t *testing.T) {
 	}
 	flat := r.flat()
 	env := "chroot " + in.opts.Root + " env https_proxy=http://proxy:3128 http_proxy=http://proxy:3128 "
-	steps := []string{"tar -xpf /img/base.tar", env + "xbps-install -Syu xbps\n", env + "xbps-install -Syu\n", "xbps-remove -Ry linux6.18"}
+	steps := []string{"tar -xpf /img/base.tar", env + "/bin/sh -c " + system.SystemUpdateScript + "\n", "xbps-remove -Ry linux6.18"}
 	last := -1
 	for _, s := range steps {
 		i := strings.Index(flat, s)
@@ -214,7 +215,7 @@ func TestSystemUpgrade(t *testing.T) {
 		}
 		last = i
 	}
-	in.opts.Runner = r.failOn("-Syu xbps")
+	in.opts.Runner = r.failOn("-Syu")
 	wantErr(t, in.baseInstall(), "boom")
 	// Not asked for: not done.
 	cfg.SystemUpgrade = false

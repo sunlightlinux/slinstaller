@@ -1359,16 +1359,13 @@ func (in *installer) writeTargetRepos() error {
 	}
 	// The base system is in place: the kernels the config asked to be rid
 	// of go now, before the bootloader lists what is there.
-	// Brought up to date first, as the installed system's own update does:
-	// xbps itself, which refuses a system update while a newer xbps is
-	// available, then everything.
+	// Brought up to date first, as the installed system's own update does
+	// (system.SystemUpdateScript): xbps by itself only when it refuses the
+	// system update for a newer xbps.
 	if in.cfg.SystemUpgrade {
-		env := append([]string{"chroot", in.opts.Root, "env"}, in.cfg.ProxyEnv()...)
-		upgrade := [][]string{
-			append(append([]string{}, env...), "xbps-install", "-Syu", "xbps"),
-			append(append([]string{}, env...), "xbps-install", "-Syu"),
-		}
-		if err := storage.RunCommands(upgrade, in.opts.Runner); err != nil {
+		upgrade := append([]string{"chroot", in.opts.Root, "env"}, in.cfg.ProxyEnv()...)
+		upgrade = append(upgrade, "/bin/sh", "-c", system.SystemUpdateScript)
+		if err := storage.RunCommands([][]string{upgrade}, in.opts.Runner); err != nil {
 			return err
 		}
 	}

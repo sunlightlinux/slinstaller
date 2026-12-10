@@ -10,6 +10,22 @@ change.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The nightly update no longer replaces slxbps with the C xbps.** The
+  `sunlight-autoupdate` service ran `xbps-install -Syu xbps` and then the
+  system update. On a system where slxbps is installed in xbps's place
+  (it provides `xbps`), naming `xbps` when slxbps had no newer version
+  made XBPS take the real `xbps` package of Void's repository over the
+  installed virtual one, as upstream XBPS does: each night with nothing
+  new for slxbps, slxbps was removed and the C xbps installed. The
+  service now runs the system update first and updates xbps by itself
+  only when that update refuses with status 16 (a newer xbps comes
+  first), then runs it again; any other failure is the command's status.
+  The install's `systemUpgrade` step runs the same script. A system
+  installed before keeps the old line in
+  `/etc/slinit.d/sunlight-autoupdate` until it is written again.
+
 ## [2.11.0] - 2026-12-09
 
 A minor release for a stabler and safer install. A last stage,

@@ -479,6 +479,17 @@ func WheelSudo(root string) error {
 	return os.Chmod(path, 0o440)
 }
 
+// SystemUpdateScript brings a system up to date with xbps, for /bin/sh.
+// xbps refuses a system update while a newer xbps is available, with
+// status 16 (EBUSY): only then is xbps updated by itself, and the system
+// update run again. The package manager is not named otherwise, because
+// "xbps-install -u xbps" with no newer xbps resolves the name "xbps"
+// afresh: where slxbps is installed in xbps's place, it provides "xbps",
+// and XBPS prefers a real package of that name in the repositories (Void
+// has one) to an installed virtual one, so the nightly update replaced
+// slxbps with the C xbps. Any other failure is the script's status.
+const SystemUpdateScript = "xbps-install -Syu; rc=$?; [ $rc -eq 16 ] || exit $rc; xbps-install -yu xbps && xbps-install -yu"
+
 // AutoUpdateServiceName is the slinit service that keeps an installed
 // system updated.
 const AutoUpdateServiceName = "sunlight-autoupdate"
@@ -488,11 +499,10 @@ const AutoUpdateServiceName = "sunlight-autoupdate"
 // service, which needs slinit 3.13.0 (an older one ignores cron-* there, and
 // the system would silently stop updating), run at a random but fixed time within the hour
 // after midnight so a fleet does not hit the mirror at once, and caught up
-// at the next boot when the machine was off. xbps updates itself first,
-// as it refuses a system update while a newer xbps is available; the
-// system update runs whatever that first step returns (an xbps already up
-// to date is not a reason to skip it).
-const autoUpdateService = `# sunlight-autoupdate -- updates the system from its xbps repositories
+// at the next boot when the machine was off. It runs SystemUpdateScript;
+// slinit expands $NAME in cron-command when it reads the file, so each $
+// of the script is written $$ there.
+var autoUpdateService = `# sunlight-autoupdate -- updates the system from its xbps repositories
 # once a day, as Clear Linux's swupd-update.timer does. Written by
 # slinstaller (the config's autoUpdate).
 #
@@ -500,7 +510,7 @@ const autoUpdateService = `# sunlight-autoupdate -- updates the system from its 
 #     slinitctl disable sunlight-autoupdate    # turn it off
 #     slinitctl start sunlight-autoupdate      # for this boot only
 type = internal
-cron-command = /bin/sh -c "xbps-install -Syu xbps; xbps-install -Suy"
+cron-command = /bin/sh -c "` + strings.ReplaceAll(SystemUpdateScript, "$", "$$") + `"
 cron-calendar = daily
 cron-randomized-delay = 1h
 cron-fixed-random-delay = yes
