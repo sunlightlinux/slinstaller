@@ -10,6 +10,16 @@ change.
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-10
+
+A patch release with one fix: the daily update the installer sets up,
+and its `systemUpgrade` step, no longer replace slxbps with the C xbps
+when slxbps has no newer version. No config changes what it installs.
+A system installed before keeps the old command in
+`/etc/slinit.d/sunlight-autoupdate` until that file is written again.
+The fix was tried on sl-demo1 in throwaway roots; no install in a VM was
+made before this cut.
+
 ### Fixed
 
 - **The nightly update no longer replaces slxbps with the C xbps.** The

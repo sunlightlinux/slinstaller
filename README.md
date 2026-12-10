@@ -14,7 +14,7 @@ boot under [slinit](https://github.com/sunlightlinux/slinit).
 
 | Project | Details |
 |---|---|
-| **Latest release** | v2.11.0 (2026-12-09) — see [CHANGELOG.md](CHANGELOG.md) |
+| **Latest release** | v2.11.1 (2026-12-10) — see [CHANGELOG.md](CHANGELOG.md) |
 | **Verified so far** | Unit, fuzz, user-namespace and loop-device suites in CI; manual UEFI installs in a VM and on bare metal (Intel NUC) — see [Testing](#testing) |
 | **Stability** | [STABILITY.md](STABILITY.md) — early bootstrap: flags, output and Go packages may change; the one contract is reading clr-installer's config format |
 | **Requires** | Go 1.25+ to build (`go.mod` names `toolchain go1.27.4`, the one CI builds and tests with); to run: root, UEFI firmware, and the tools listed in [doc/packaging.md](doc/packaging.md) |
