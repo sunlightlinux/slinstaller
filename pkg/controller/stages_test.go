@@ -137,6 +137,27 @@ func TestBootloaderWritesKernelCommandLine(t *testing.T) {
 	}
 }
 
+// Where /sbin/init is slinit already, the command line names no init:
+// one there would outlast a switch of the "init" group to runit-void.
+func TestBootloaderLeavesInitOutWhenInitIsSlinit(t *testing.T) {
+	var r recorder
+	in := stagedInstaller(t, twoPartConfig(), &r)
+	mkTarget(t, in, "etc", "default")
+	bin := mkTarget(t, in, "usr", "bin")
+	if err := os.WriteFile(filepath.Join(bin, "slinit"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.Symlink("slinit", filepath.Join(bin, "init"))
+	os.Symlink("usr/bin", filepath.Join(in.opts.Root, "sbin"))
+	os.WriteFile(filepath.Join(mkTarget(t, in, "usr", "lib", "slinit.d"), "boot"), nil, 0o644)
+	if err := in.bootloader(); err != nil {
+		t.Fatalf("bootloader: %v", err)
+	}
+	if got := grubCmdline(t, in); strings.Contains(got, "init=") {
+		t.Errorf("init= written though /sbin/init is slinit: %q", got)
+	}
+}
+
 func TestBootloaderLeavesSlinitOutWhenAbsentOrRemoved(t *testing.T) {
 	// No slinit in the target: the argument is not forced.
 	var r recorder

@@ -37,6 +37,13 @@ func bootableTarget(t *testing.T) (*installer, *bytes.Buffer) {
 	put("boot/intel-ucode.img", "UCODE", 0o644)
 	put("etc/fstab", "# made by slinstaller\nUUID=aaaa-bbbb / ext4 defaults 0 1\nUUID=CCCC /boot vfat defaults 0 2\n", 0o644)
 	put("usr/bin/slinit", "#!/bin/sh\n", 0o755)
+	// /sbin is /usr/bin, and init is slinit, as on Sunlight.
+	if err := os.Symlink("usr/bin", filepath.Join(root, "sbin")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("slinit", filepath.Join(root, "usr/bin/init")); err != nil {
+		t.Fatal(err)
+	}
 
 	cfg := twoPartConfig()
 	plan, err := cfg.Plan()
@@ -137,6 +144,26 @@ func TestVerifyAccepts(t *testing.T) {
 	os.WriteFile(filepath.Join(r, "etc/fstab"), []byte("# nothing at /\n#UUID=x / ext4 defaults 0 1\n"), 0o644)
 	if err := in.verify(); err != nil {
 		t.Errorf("fstab without /: %v", err)
+	}
+}
+
+// Without init=, the kernel starts /sbin/init: it has to be a program in
+// the installed system.
+func TestVerifyInitWithoutArgument(t *testing.T) {
+	in, _ := bootableTarget(t)
+	r := in.opts.Root
+	os.WriteFile(filepath.Join(r, "boot/grub/grub.cfg"), []byte("menuentry x {\n\tlinux /vmlinuz-7.3.0_1 root=UUID=aaaa-bbbb ro\n\tinitrd /initramfs-7.3.0_1.img\n}\n"), 0o600)
+	if err := in.verify(); err != nil {
+		t.Errorf("/sbin/init is slinit: %v", err)
+	}
+	os.Remove(filepath.Join(r, "usr/bin/init"))
+	if err := in.verify(); err == nil || !strings.Contains(err.Error(), "names no init=, and /sbin/init is not a program") {
+		t.Errorf("no /sbin/init passed: %v", err)
+	}
+	// A link out of the target leads nowhere there.
+	os.Symlink("/bin/sh", filepath.Join(r, "usr/bin/init"))
+	if err := in.verify(); err == nil || !strings.Contains(err.Error(), "/sbin/init is not a program") {
+		t.Errorf("a link out of the target passed: %v", err)
 	}
 }
 

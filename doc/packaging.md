@@ -258,14 +258,20 @@ official repository; slinit, its services and the metapackage — and
 whatever else the mirror carries — come from the local repository or the
 mirror.
 
-slinstaller also puts `init=/usr/bin/slinit` on the kernel command line
-when the target has slinit and its boot service (`/usr/bin/init` points
-at it too) and the config names no `init=` of its own, and
+slinstaller puts `init=/usr/bin/slinit` on the kernel command line
+only when the target has slinit and its boot service, `/sbin/init` is
+not slinit, and the config names no `init=` of its own. On a default
+install `/sbin/init` is slinit (`slinit-services` provides
+`/usr/bin/init` as the "init" group of xbps-alternatives) and the
+command line names no init: one there would outlast a switch of the
+group to `runit-void`. Without `init=`, the verify stage checks that
+`/sbin/init` is a program in the installed system. slinstaller also
 writes `/etc/machine-id`: slinit reads it as PID 1 before any service
 runs, and Void creates none.
 
 Two checks decide "the target is a slinit system", and they do not look
-in the same places. The bootloader stage (`init=`) wants
+in the same places. The bootloader stage (`init=`, where it is still
+written) wants
 `/usr/bin/slinit` and a `boot` service in any of `/usr/lib/slinit.d`,
 `/etc/slinit.d`, `/lib/slinit.d` or `/usr/local/lib/slinit.d`. The
 first-boot and network stages look only for `/usr/lib/slinit.d/boot`,
@@ -273,7 +279,7 @@ where `slinit-services` installs it; on that answer hang the RNG seed,
 sshd and the daily update service enabled as slinit services, and bonds
 and VLANs set up at boot by slinit rather than from `/etc/rc.local`. A
 default install passes both. An image whose boot service is only in
-`/etc/slinit.d` gets `init=/usr/bin/slinit` but the runit setup: no seed,
+`/etc/slinit.d` boots slinit but gets the runit setup: no seed,
 dhcpcd enabled under `/etc/runit/runsvdir/default`, no sshd.
 
 `--packages base-system,grub-x86_64-efi,glibc-locales` still installs a

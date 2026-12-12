@@ -10,6 +10,17 @@ change.
 
 ## [Unreleased]
 
+### Changed
+
+- The kernel command line names no `init=` where the installed
+  `/sbin/init` is slinit already, as on a default install
+  (`slinit-services` provides it as the "init" group of
+  xbps-alternatives): an `init=/usr/bin/slinit` there would outlast a
+  switch of that group to `runit-void`. Where `/sbin/init` is another
+  program, `init=/usr/bin/slinit` is added as before.
+- Without `init=` on the boot entry, the verify stage checks that
+  `/sbin/init` is a program in the installed system.
+
 ## [2.11.1] - 2026-12-10
 
 A patch release with one fix: the daily update the installer sets up,

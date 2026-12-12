@@ -197,10 +197,13 @@ The interactive front-ends ([above](#installing-from-the-live-medium))
 produce the same config a file would, and the same core installs it —
 see [doc/architecture.md](doc/architecture.md).
 
-On a target that has slinit and its boot service, the bootloader stage
-adds `init=/usr/bin/slinit` to the kernel command line unless the config
-sets an `init=` of its own; a default install (`sunlight-base`) is such a
-target. `--packages base-system,grub-x86_64-efi,glibc-locales` installs a
+A default install (`sunlight-base`) boots slinit through `/sbin/init`,
+which `slinit-services` points at it (the "init" group of
+xbps-alternatives): the kernel command line names no `init=`, so a
+switch of that group to `runit-void` is what boots next. On a target
+that has slinit and its boot service but another `/sbin/init`, the
+bootloader stage adds `init=/usr/bin/slinit` unless the config sets an
+`init=` of its own. `--packages base-system,grub-x86_64-efi,glibc-locales` installs a
 plain Void system with runit instead.
 
 ## Documentation

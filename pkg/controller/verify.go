@@ -71,6 +71,9 @@ func (in *installer) verify() error {
 			if p, err := system.TargetPath(root, init); err != nil || !executableFile(p) {
 				add("the boot entry starts init=%s, which is not a program in the installed system", init)
 			}
+		} else if p, err := system.TargetPath(root, "/sbin/init"); err != nil || !executableFile(p) {
+			// Without init=, the kernel and the initramfs start /sbin/init.
+			add("the boot entry names no init=, and /sbin/init is not a program in the installed system")
 		}
 	}
 
