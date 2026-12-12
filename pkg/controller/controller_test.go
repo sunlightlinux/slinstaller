@@ -197,6 +197,43 @@ func TestBootsSlinit(t *testing.T) {
 	}
 }
 
+// /sbin/init is slinit when the target's links lead there: /sbin to
+// usr/bin, init to slinit (slinit-services' "init" alternatives group).
+// Another init, a link out of the target or no init at all is not.
+func TestInitIsSlinit(t *testing.T) {
+	mk := func(init string) string {
+		r := t.TempDir()
+		os.MkdirAll(filepath.Join(r, "usr", "bin"), 0o755)
+		os.WriteFile(filepath.Join(r, "usr", "bin", "slinit"), []byte("x"), 0o755)
+		os.WriteFile(filepath.Join(r, "usr", "bin", "runit-init"), []byte("x"), 0o755)
+		os.Symlink("usr/bin", filepath.Join(r, "sbin"))
+		if init != "" {
+			os.Symlink(init, filepath.Join(r, "usr", "bin", "init"))
+		}
+		return r
+	}
+	for _, c := range []struct {
+		name, init string
+		want       bool
+	}{
+		{"relative link", "slinit", true},
+		{"absolute link, inside the target", "/usr/bin/slinit", true},
+		{"runit", "runit-init", false},
+		{"no /usr/bin/init", "", false},
+	} {
+		if got := initIsSlinit(mk(c.init)); got != c.want {
+			t.Errorf("%s: initIsSlinit = %v, want %v", c.name, got, c.want)
+		}
+	}
+	// No /sbin at all: the kernel finds no init there.
+	r := t.TempDir()
+	os.MkdirAll(filepath.Join(r, "usr", "bin"), 0o755)
+	os.WriteFile(filepath.Join(r, "usr", "bin", "slinit"), []byte("x"), 0o755)
+	if initIsSlinit(r) {
+		t.Error("no /sbin: initIsSlinit = true")
+	}
+}
+
 func TestRemoveIfPresent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "resolv.conf")
 	if err := os.WriteFile(path, []byte("nameserver 192.168.0.1\n"), 0o644); err != nil {

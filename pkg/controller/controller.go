@@ -1681,18 +1681,20 @@ func (in *installer) bootloader() error {
 	// kernel.printk is written to sysctl.d in firstBoot.
 	kargs = applyLogLevel(kargs, in.cfg.ConsoleLogLevel)
 
-	// slinit is Sunlight's init. sunlight-base points /usr/bin/init at it
-	// already; naming it on the kernel command line as well makes the
-	// choice explicit and keeps it when a base from elsewhere owns
-	// /usr/bin/init. A config opts out by listing it under
-	// kernel-arguments: remove.
+	// slinit is Sunlight's init. Where /usr/bin/init is slinit already
+	// (slinit-services makes it so, as the "init" group of
+	// xbps-alternatives) the kernel command line names no init: an init=
+	// there would outlast a switch of the group to runit-void, which
+	// then would not boot. Only where a base from elsewhere owns
+	// /usr/bin/init is slinit named on it. A config opts out by listing
+	// it under kernel-arguments: remove.
 	// An init= the config adds itself is the one it means: appended after
 	// it, slinit's would have won (the kernel takes the last).
 	ownInit := false
 	for _, a := range kargs {
 		ownInit = ownInit || strings.HasPrefix(a, "init=")
 	}
-	if !ownInit && bootsSlinit(in.opts.Root, remove) {
+	if !ownInit && bootsSlinit(in.opts.Root, remove) && !initIsSlinit(in.opts.Root) {
 		kargs = append(kargs, slinitInitArg)
 	}
 
@@ -2760,6 +2762,26 @@ func bootsSlinit(root string, remove map[string]bool) bool {
 		}
 	}
 	return false
+}
+
+// initIsSlinit reports whether the target's /sbin/init, where the kernel
+// and the initramfs look without an init=, is slinit: the same file as
+// /usr/bin/slinit, through the target's own links.
+func initIsSlinit(root string) bool {
+	initPath, err := system.TargetPath(root, "/sbin/init")
+	if err != nil {
+		return false
+	}
+	slinitPath, err := system.TargetPath(root, "/usr/bin/slinit")
+	if err != nil {
+		return false
+	}
+	a, err := os.Stat(initPath)
+	if err != nil {
+		return false
+	}
+	b, err := os.Stat(slinitPath)
+	return err == nil && os.SameFile(a, b)
 }
 
 // removeIfPresent removes path; an empty path or a file already gone is
