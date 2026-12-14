@@ -10,6 +10,12 @@ change.
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-14
+
+A security release: 2.11.1 built with the Go its `go.mod` named carries
+four holes of that Go's standard library. No change in what slinstaller
+does; no config changes what it installs.
+
 ### Security
 
 - **Built and tested with Go 1.27.5.** `go.mod` names `toolchain
