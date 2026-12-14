@@ -2,7 +2,7 @@ module github.com/sunlightlinux/slinstaller
 
 go 1.25.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/charmbracelet/bubbles v0.20.0

@@ -10,6 +10,15 @@ change.
 
 ## [Unreleased]
 
+### Security
+
+- **Built and tested with Go 1.27.5.** `go.mod` names `toolchain
+  go1.27.5`: `govulncheck` finds four vulnerabilities of Go 1.27.4's
+  standard library reachable from slinstaller (GO-2026-7038 in
+  `encoding/json`, GO-2026-7049 and GO-2026-7051 in `net/http`,
+  GO-2026-7052 in its HTTP/2 code), all fixed in 1.27.5, and none in
+  1.27.5. No change in what slinstaller does.
+
 ## [2.11.1] - 2026-12-10
 
 A patch release with one fix: the daily update the installer sets up,
