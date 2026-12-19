@@ -451,7 +451,7 @@ func TestFirstBootConfiguresTheTarget(t *testing.T) {
 	if got := readTarget(t, in, "home", "ion", ".ssh", "authorized_keys"); got != "ssh-ed25519 AAAA ion@host\n" {
 		t.Errorf("authorized_keys = %q", got)
 	}
-	if got := readTarget(t, in, "etc", "sudoers.d", "wheel"); !strings.Contains(got, "%wheel") {
+	if got := readTarget(t, in, "etc", "sudoers.d", "00-wheel"); !strings.Contains(got, "%wheel") {
 		t.Errorf("sudoers wheel:\n%s", got)
 	}
 
@@ -475,6 +475,71 @@ func TestFirstBootConfiguresTheTarget(t *testing.T) {
 	}
 }
 
+// sudo reads sudoers.d in lexical order and the last rule that matches
+// decides: the wheel group's comes before any account's own.
+func TestWheelRuleComesBeforeTheConfigsOwn(t *testing.T) {
+	for _, login := range []string{"demo", "ops", "zed", "_svc", "Ion"} {
+		cfg := twoPartConfig()
+		cfg.Users = []*config.User{{Login: login, Admin: true}}
+		rule := login + " ALL=(ALL) NOPASSWD: ALL\n"
+		cfg.WriteFiles = []*config.WriteFile{{Path: "/etc/sudoers.d/" + login, Content: rule, Permissions: "0440"}}
+		var r recorder
+		in := stagedInstaller(t, cfg, &r)
+		if err := in.firstBoot(); err != nil {
+			t.Fatalf("firstBoot: %v", err)
+		}
+		// ReadDir sorts by name, as sudo does.
+		ents, err := os.ReadDir(filepath.Join(in.opts.Root, "etc", "sudoers.d"))
+		if err != nil || len(ents) != 2 {
+			t.Fatalf("%s: sudoers.d has %v, %v", login, ents, err)
+		}
+		if ents[1].Name() != login {
+			t.Errorf("%s's own rule is read before the wheel group's: %v", login, ents)
+		}
+	}
+}
+
+// A config that replaces or removes sudoers.d/wheel means the installer's
+// rule: a copy under another name would go on allowing what it takes away.
+func TestConfigsOwnWheelRuleReplacesTheInstallers(t *testing.T) {
+	const strict = "%wheel ALL=(ALL) /usr/bin/xbps-install\n"
+	for name, set := range map[string]func(*config.Config){
+		"write-files": func(c *config.Config) {
+			c.WriteFiles = []*config.WriteFile{{Path: "/etc//sudoers.d/wheel", Content: strict, Permissions: "0440"}}
+		},
+		"post-install": func(c *config.Config) {
+			c.PostInstall = []*config.Hook{nil, {Chroot: true, Cmd: "rm /etc/sudoers.d/wheel"}}
+		},
+		"stage hook": func(c *config.Config) {
+			c.StageHooks = map[string][]*config.Hook{"first-boot": {{Cmd: "rm $chrootDir/etc/sudoers.d/wheel"}}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cfg := twoPartConfig()
+			cfg.Users = []*config.User{{Login: "ops", Admin: true, Password: "$6$x"}}
+			set(cfg)
+			var r recorder
+			in := stagedInstaller(t, cfg, &r)
+			if got := in.wheelSudoers(); got != "wheel" {
+				t.Errorf("the rule is written as %s", got)
+			}
+			if name == "write-files" && os.Geteuid() != 0 {
+				t.Skip("only root writes over the 0440 file")
+			}
+			if err := in.firstBoot(); err != nil {
+				t.Fatalf("firstBoot: %v", err)
+			}
+			ents, err := os.ReadDir(filepath.Join(in.opts.Root, "etc", "sudoers.d"))
+			if err != nil || len(ents) != 1 || ents[0].Name() != "wheel" {
+				t.Fatalf("sudoers.d has %v (%v), want only wheel", ents, err)
+			}
+			if got := readTarget(t, in, "etc", "sudoers.d", "wheel"); name == "write-files" && got != strict {
+				t.Errorf("sudoers wheel = %q, want the config's", got)
+			}
+		})
+	}
+}
+
 func TestFirstBootWithoutAnAdminKeepsRootUsable(t *testing.T) {
 	// With no administrator there is nobody to reach root through sudo, so
 	// root must not be locked and no sudoers drop-in is written.
@@ -488,8 +553,8 @@ func TestFirstBootWithoutAnAdminKeepsRootUsable(t *testing.T) {
 	if flat := r.flat(); strings.Contains(flat, "usermod --lock root") {
 		t.Errorf("root locked with no administrator:\n%s", flat)
 	}
-	if _, err := os.Stat(filepath.Join(in.opts.Root, "etc", "sudoers.d", "wheel")); err == nil {
-		t.Error("sudoers wheel written with no administrator")
+	if ents, _ := os.ReadDir(filepath.Join(in.opts.Root, "etc", "sudoers.d")); len(ents) > 0 {
+		t.Errorf("sudoers drop-in written with no administrator: %v", ents)
 	}
 	// Nothing was configured, so nothing optional is written either.
 	for _, rel := range []string{"etc/hostname", "etc/localtime", "etc/locale.conf", "etc/sysctl.d/10-printk.conf"} {

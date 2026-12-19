@@ -24,7 +24,7 @@ func TestWritesResolveLinksInsideTheTarget(t *testing.T) {
 			return err
 		}, "ion/.ssh/authorized_keys"},
 		{"seed", "var/lib/seedrng", SeedRNG, seedName},
-		{"sudoers", "etc/sudoers.d", WheelSudo, "wheel"},
+		{"sudoers", "etc/sudoers.d", func(root string) error { return WheelSudo(root, WheelSudoers) }, WheelSudoers},
 		{"printk", "etc/sysctl.d", func(root string) error { return PrintkSysctl(root, 3) }, "10-printk.conf"},
 		{"autoupdate", "etc/slinit.d", func(root string) error { return AutoUpdate(root, true) }, AutoUpdateServiceName},
 		{"netlinks", "etc/slinit.d", func(root string) error { return NetLinks(root, "ip link add bond0 type bond\n") }, "sunlight-netlinks.sh"},

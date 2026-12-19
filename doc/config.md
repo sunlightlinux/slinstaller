@@ -104,7 +104,12 @@ work:
 - **Administrators.** At least one administrator has a password, unless
   the config sees to sudo itself: a `write-files` entry under
   `/etc/sudoers*`, or post-install or stage hooks. (Root is locked once
-  there is an administrator, and sudo asks for a password.)
+  there is an administrator, and sudo asks for a password.) The wheel
+  group's rule is `/etc/sudoers.d/00-wheel`: sudo reads that directory in
+  lexical order and the last rule that matches decides, so a config's own
+  `/etc/sudoers.d/<login>` overrides it. A config that names
+  `/etc/sudoers.d/wheel` itself, in `write-files` or a hook, gets the
+  group's rule under that name, to replace or remove.
 - **Other disks.** Wiping a disk (or formatting a partition, in a reuse
   install) that is one member of a RAID array, ZFS pool or multi-device
   btrfs with a member on another disk is refused — assembled or not — as

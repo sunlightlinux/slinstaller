@@ -2163,7 +2163,7 @@ func (in *installer) firstBoot() error {
 	// wheel sudo (with a password). With an administrator to reach it
 	// through, root's own password login is locked, as clr-installer does.
 	if anyAdmin {
-		if err := system.WheelSudo(root); err != nil {
+		if err := system.WheelSudo(root, in.wheelSudoers()); err != nil {
 			return err
 		}
 		if err := storage.RunCommands(system.LockRootCommands(root, time.Now()), in.opts.Runner); err != nil {
@@ -2171,6 +2171,28 @@ func (in *installer) firstBoot() error {
 		}
 	}
 	return in.writeFiles()
+}
+
+// wheelSudoers is the name the wheel group's sudoers rule is written under:
+// the one a file or a hook of the config replaces, where it names that file
+// itself.
+func (in *installer) wheelSudoers() string {
+	const own = "/etc/sudoers.d/" + system.WheelSudoersReplaced
+	for _, w := range in.cfg.WriteFiles {
+		if w != nil && filepath.Clean("/"+w.Path) == own {
+			return system.WheelSudoersReplaced
+		}
+	}
+	hooks := slices.Clone(in.cfg.PostInstall)
+	for _, h := range in.cfg.StageHooks {
+		hooks = append(hooks, h...)
+	}
+	for _, h := range hooks {
+		if h != nil && strings.Contains(h.Cmd, "sudoers.d/"+system.WheelSudoersReplaced) {
+			return system.WheelSudoersReplaced
+		}
+	}
+	return system.WheelSudoers
 }
 
 // insideTarget reports whether dir, its links followed, is root or under

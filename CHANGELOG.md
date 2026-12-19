@@ -21,6 +21,18 @@ change.
 - Without `init=` on the boot entry, the verify stage checks that
   `/sbin/init` is a program in the installed system.
 
+### Fixed
+
+- A sudoers rule of the config's own, such as `NOPASSWD` for an
+  administrator in `/etc/sudoers.d/<login>`, takes effect. The installer
+  wrote the wheel group's rule as `/etc/sudoers.d/wheel`, which sudo reads
+  after the file of nearly any login, and the last rule that matches
+  decides: sudo asked for a password, also of an administrator who has
+  none. The rule is now `/etc/sudoers.d/00-wheel`. A config that names
+  `/etc/sudoers.d/wheel` in `write-files` or a hook still gets the rule
+  under that name, so that its file replaces it as before. An installed
+  system is not changed by this: there, rename `wheel` to `00-wheel`.
+
 ## [2.11.2] - 2026-12-14
 
 A security release: 2.11.1 built with the Go its `go.mod` named carries

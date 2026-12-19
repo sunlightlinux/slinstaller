@@ -12,6 +12,7 @@ package system
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -458,21 +459,40 @@ func LocaleEnabled(root, lang string) bool {
 	return false
 }
 
+// The names of the wheel group's sudoers drop-in. sudo reads sudoers.d in
+// lexical order and the last rule that matches decides, so the group's rule
+// must come first: as "wheel" it came after the file of almost any account,
+// and an administrator's own NOPASSWD rule asked for a password after all.
+// A config that puts a file of its own at sudoers.d/wheel still gets the
+// rule under that name, for its file to replace: from 00-wheel, the rule
+// would go on allowing what the config's file was to take away.
+const (
+	WheelSudoers         = "00-wheel"
+	WheelSudoersReplaced = "wheel"
+)
+
 // WheelSudo gives the wheel group sudo by writing a sudoers drop-in in
-// the target. Admin accounts are put in wheel, so this is what turns
-// their sudo on — with a password; passwordless is a separate choice.
-// The 0440 mode is what sudo requires of files in sudoers.d.
-func WheelSudo(root string) error {
+// the target, under one of the names above. Admin accounts are put in
+// wheel, so this is what turns their sudo on — with a password;
+// passwordless is a separate choice. The 0440 mode is what sudo requires
+// of files in sudoers.d.
+func WheelSudo(root, name string) error {
 	dir, err := targetDir(root, "etc/sudoers.d", 0o755)
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(dir, "wheel")
-	// Read-only once written: taken away first, so the stage can be run
-	// again without depending on who runs it.
-	_ = os.Remove(path)
+	// Both names are taken away first: an image, or an install before this
+	// one, may have left a rule under the other, and that could win. The
+	// file is also read-only once written, and the stage can be run again
+	// without depending on who runs it.
+	for _, n := range []string{WheelSudoers, WheelSudoersReplaced} {
+		if err := os.Remove(filepath.Join(dir, n)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("system: replace sudoers %s: %w", n, err)
+		}
+	}
+	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, []byte("%wheel ALL=(ALL:ALL) ALL\n"), 0o440); err != nil {
-		return fmt.Errorf("system: write sudoers wheel: %w", err)
+		return fmt.Errorf("system: write sudoers %s: %w", name, err)
 	}
 	// WriteFile's mode is subject to umask; force it, since sudo rejects
 	// a group- or world-writable drop-in.

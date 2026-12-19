@@ -280,21 +280,35 @@ func TestEnableService(t *testing.T) {
 }
 
 func TestWheelSudo(t *testing.T) {
-	root := t.TempDir()
-	if err := WheelSudo(root); err != nil {
-		t.Fatalf("WheelSudo: %v", err)
-	}
-	path := filepath.Join(root, "etc", "sudoers.d", "wheel")
-	got, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read: %v", err)
-	}
-	if !strings.Contains(string(got), "%wheel ALL=(ALL:ALL) ALL") {
-		t.Errorf("sudoers.d/wheel = %q", got)
-	}
-	info, _ := os.Stat(path)
-	if info.Mode().Perm() != 0o440 {
-		t.Errorf("mode = %o, want 440", info.Mode().Perm())
+	for _, name := range []string{WheelSudoers, WheelSudoersReplaced} {
+		root := t.TempDir()
+		dir := filepath.Join(root, "etc", "sudoers.d")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// What an image may bring, under either name: neither may stay.
+		for _, old := range []string{WheelSudoers, WheelSudoersReplaced} {
+			if err := os.WriteFile(filepath.Join(dir, old), []byte("%wheel ALL=(ALL) NOPASSWD: ALL\n"), 0o440); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := WheelSudo(root, name); err != nil {
+			t.Fatalf("WheelSudo: %v", err)
+		}
+		ents, err := os.ReadDir(dir)
+		if err != nil || len(ents) != 1 || ents[0].Name() != name {
+			t.Fatalf("sudoers.d has %v (%v), want only %s", ents, err, name)
+		}
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		if string(got) != "%wheel ALL=(ALL:ALL) ALL\n" {
+			t.Errorf("sudoers.d/%s = %q", name, got)
+		}
+		if info, err := os.Stat(filepath.Join(dir, name)); err != nil || info.Mode().Perm() != 0o440 {
+			t.Errorf("sudoers.d/%s: %v, %v, want mode 440", name, info, err)
+		}
 	}
 }
 

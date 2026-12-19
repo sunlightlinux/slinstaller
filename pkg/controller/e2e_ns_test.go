@@ -706,8 +706,8 @@ func e2ePlain(t *testing.T, dir string) {
 		if got := e.read("home", "ion", ".ssh", "authorized_keys"); got != "ssh-ed25519 AAAAC3Nz e2e@test\n" || e.mode("home", "ion", ".ssh", "authorized_keys") != 0o600 {
 			t.Errorf("authorized_keys = %q mode %v", got, e.mode("home", "ion", ".ssh", "authorized_keys"))
 		}
-		if got := e.read("etc", "sudoers.d", "wheel"); got != "%wheel ALL=(ALL:ALL) ALL\n" || e.mode("etc", "sudoers.d", "wheel") != 0o440 {
-			t.Errorf("sudoers wheel = %q mode %v", got, e.mode("etc", "sudoers.d", "wheel"))
+		if got := e.read("etc", "sudoers.d", "00-wheel"); got != "%wheel ALL=(ALL:ALL) ALL\n" || e.mode("etc", "sudoers.d", "00-wheel") != 0o440 {
+			t.Errorf("sudoers wheel = %q mode %v", got, e.mode("etc", "sudoers.d", "00-wheel"))
 		}
 		if got := e.read("etc", "motd"); got != "Welcome\n" || e.mode("etc", "motd") != 0o640 {
 			t.Errorf("motd = %q mode %v", got, e.mode("etc", "motd"))
