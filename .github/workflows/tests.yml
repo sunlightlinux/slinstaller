@@ -260,3 +260,13 @@ jobs:
         run: |
           lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT || true
           sudo losetup -a || true
+
+  triage:
+    name: triage the failure
+    needs: [unit, fuzz, govulncheck, dry-run, loop]
+    if: failure()
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/ci-triage.yml
+    secrets: inherit
