@@ -10,6 +10,13 @@ change.
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-19
+
+Two changes to what is written into the installed system: the kernel
+command line of a default install names no `init=`, and a config's own
+sudoers rule for an administrator takes effect. Both were checked by
+installing the demo config into a UEFI virtual machine and booting it.
+
 ### Changed
 
 - The kernel command line names no `init=` where the installed
@@ -32,6 +39,20 @@ change.
   `/etc/sudoers.d/wheel` in `write-files` or a hook still gets the rule
   under that name, so that its file replaces it as before. An installed
   system is not changed by this: there, rename `wheel` to `00-wheel`.
+
+### Changes a config may notice
+
+- **`/etc/default/grub` and the boot entries carry no
+  `init=/usr/bin/slinit`** where `/sbin/init` is slinit. A hook that
+  looks for it there finds nothing. An `init=` of the config's own is
+  kept.
+- **The wheel group's rule is `/etc/sudoers.d/00-wheel`, not `wheel`**,
+  unless the config names `/etc/sudoers.d/wheel` in `write-files` or a
+  hook. A hook that reaches the file without naming that path, such as
+  `cd /etc/sudoers.d && rm wheel`, no longer finds it.
+- **A rule the config wrote for a login or a group of its own now
+  decides**, where the wheel group's overrode it: one that asks for no
+  password, and also one that forbids a command.
 
 ## [2.11.2] - 2026-12-14
 
