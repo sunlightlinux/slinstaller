@@ -227,8 +227,10 @@ func TestSystemCheckForAnImageInstall(t *testing.T) {
 	cfg.Packages = []string{"vim"}
 	path := writeConfig(t, dir, cfg)
 
-	_, errOut, err := runWith(t, "", "--system-check", "--offline", "--local-repo", filepath.Join(dir, "none"),
-		"--keys", filepath.Join(dir, "no-keys"), path)
+	// Never the machine's own keys: on a build machine some of them may be
+	// readable by root alone, and the check stopped at those.
+	noKeys := "--keys=" + filepath.Join(dir, "no-keys")
+	_, errOut, err := runWith(t, "", "--system-check", "--offline", "--local-repo", filepath.Join(dir, "none"), noKeys, path)
 	if err != nil || !strings.Contains(errOut, "System check passed") {
 		t.Fatalf("image install check: %v\n%s", err, errOut)
 	}
@@ -239,30 +241,30 @@ func TestSystemCheckForAnImageInstall(t *testing.T) {
 	// --image names it too, and a squashfs needs its own tool.
 	sq := filepath.Join(dir, "root.squashfs")
 	os.WriteFile(sq, nil, 0o644)
-	_, _, err = runWith(t, "", "--system-check", "--image", sq, writeConfig(t, dir, plainConfig()))
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", sq, writeConfig(t, dir, plainConfig()))
 	wantRunErr(t, "squashfs without unsquashfs", err, "missing tools on the live system: unsquashfs")
 
 	os.Remove(filepath.Join(bin, "tar"))
-	_, _, err = runWith(t, "", "--system-check", path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, path)
 	wantRunErr(t, "no tar", err, "missing tools on the live system: tar")
 
 	// An image that is not there, is a directory, or would be hidden under
 	// the target, and one given as a URL.
-	_, _, err = runWith(t, "", "--system-check", "--image", filepath.Join(dir, "absent.tar"), path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", filepath.Join(dir, "absent.tar"), path)
 	wantRunErr(t, "absent image", err, "is not a file that can be read")
-	_, _, err = runWith(t, "", "--system-check", "--image", dir, path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", dir, path)
 	wantRunErr(t, "a directory", err, "is not a file that can be read")
-	_, _, err = runWith(t, "", "--system-check", "--root", dir, path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--root", dir, path)
 	wantRunErr(t, "under the root", err, "is under the target root")
 	// From a URL: https only unless plain http is allowed, never a squashfs
 	// (it cannot be unpacked as it arrives), and curl is then needed.
-	_, _, err = runWith(t, "", "--system-check", "--image", "http://example.org/base.tar", path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", "http://example.org/base.tar", path)
 	wantRunErr(t, "plain http image", err, "is plain http")
-	_, _, err = runWith(t, "", "--system-check", "--image", "ftp://example.org/base.tar", path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", "ftp://example.org/base.tar", path)
 	wantRunErr(t, "ftp image", err, "is not an https URL or a file")
-	_, _, err = runWith(t, "", "--system-check", "--image", "https://example.org/root.squashfs", path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", "https://example.org/root.squashfs", path)
 	wantRunErr(t, "remote squashfs", err, "cannot be unpacked as it downloads")
-	_, _, err = runWith(t, "", "--system-check", "--image", "https://example.org/base.tar.zst", path)
+	_, _, err = runWith(t, "", "--system-check", noKeys, "--image", "https://example.org/base.tar.zst", path)
 	wantRunErr(t, "remote image without curl", err, "missing tools on the live system: sh, curl, tar")
 }
 
