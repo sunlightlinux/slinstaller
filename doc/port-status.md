@@ -9,12 +9,14 @@ is GPL-3.0 and a design reference only (see
 — and it drops everything Clear Linux- or systemd-specific. "Ported" below
 means the feature exists in slinstaller, not that code was carried over.
 
-_Snapshot: 2026-12-09, v2.11.0 (2.4.0 added
+_Snapshot: 2026-12-24, v2.12.0 (2.4.0 added
 `services`, 2.5.0 no feature of its own, 2.6.0 the hostonly initramfs,
 2.7.0 a generic initramfs without graphics drivers and a 1G ESP in the
 layouts it writes, 2.8.0 `networkManager`, 2.9.0 `edition`, 2.10.x
 fixes and Minimal KDE's packages, 2.11.0 the `verify` stage,
-image sums, `--edition`, nothing of clr-installer's). Update as the
+image sums, `--edition`, 2.11.1 and 2.11.2 a fix and a newer Go, 2.12.0
+no `init=` where `/sbin/init` is slinit and the wheel group's sudoers
+rule as `00-wheel`, nothing of clr-installer's). Update as the
 port proceeds._
 
 ## Legend

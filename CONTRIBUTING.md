@@ -30,9 +30,13 @@ Linux system installer!
 1. Fork the repository
 2. Create a feature branch (`git checkout -b installer/my-change`)
 3. Make your changes
-4. Run `go vet ./...` and `go test ./...`; test destructive changes in a VM
+4. Run `gofmt -l cmd pkg` (it must print nothing), `go vet ./...` and
+   `go test ./...`; test destructive changes in a VM
    — QEMU + OVMF for UEFI, see [demo/vm](demo/vm) — **never against a real
-   disk**
+   disk**. CI runs the same and more on every pull request (race
+   detector, a 95% coverage floor, fuzzing, `govulncheck`, dry runs, the
+   loop-device stages); [tests/README.md](tests/README.md) describes
+   each job
 5. Commit with a clear message
 6. Push to your fork and open a Pull Request
 

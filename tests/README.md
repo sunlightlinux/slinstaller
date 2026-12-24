@@ -76,11 +76,17 @@ not here:
   toolchain or module, then a patch release.
 - `dry-run` — every `demo/*.yaml` and `demo/vm/config*.yaml`, and a
   `--template` config, must still plan.
+- `triage` — runs only when one of the jobs above failed: it calls
+  [`ci-triage.yml`](../.github/workflows/ci-triage.yml), which writes a
+  short reading of the failed jobs' logs into the run's summary. It is
+  advice, not a gate, and a pull request from a fork gets a warning in
+  its place.
 
 Every job there runs on Ubuntu. The [`Jenkinsfile`](../Jenkinsfile) at
 the root runs the `unit` job's gofmt, `go vet`, build and
 `go test -race ./...` on a Sunlight build machine, with the
 distribution's own Go, C library and kernel, on every branch and pull
-request; a failed run is posted to ntfy. Coverage, fuzzing,
+request; a failed run, and the first good one after it, is posted to
+ntfy. Coverage, fuzzing,
 `govulncheck` and the dry runs stay in `tests.yml`; on Jenkins the
 namespace tests may skip, as nothing there requires them to run.

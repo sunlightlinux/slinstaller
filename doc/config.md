@@ -29,6 +29,30 @@ users:
   admin: true                        # wheel + sudo
 ```
 
+The example leaves out some of clr-installer's keys, read here as
+there: `timezone` (a zone name such as `Europe/Bucharest`; without it
+the installer leaves the target's time zone as the packages made it), a
+user's `username` (the full name) and `ssh-keys` (a list of public keys,
+written to `/home/<login>/.ssh/authorized_keys`), `label` on a partition
+(the filesystem's label), and the `pre-install` and `post-install`
+hooks:
+
+```yaml
+timezone: Europe/Bucharest
+users:
+- login: me
+  username: My Name
+  ssh-keys: ["ssh-ed25519 AAAA... me@laptop"]
+post-install:
+- chroot: true     # inside the target; without it, on the live system
+  cmd: "echo 'Installed for $site.' > /etc/motd"
+env: { site: lab }   # more variables for the hook commands
+```
+
+A hook command runs under `bash -l -c` (`sh -c` where there is no bash)
+with `$chrootDir`, `$chrooted`, `$yamlDir` (the config file's directory)
+and the `env` names put in, as `$name` or `${name}`.
+
 Mark a partition `type: crypt` to encrypt it. `Validate` reports every
 problem at once before any disk is touched. See
 [`demo/uefi-basic.yaml`](../demo/uefi-basic.yaml)
