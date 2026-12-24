@@ -38,7 +38,12 @@ on slpkgs' `next` branch (2.3.1_1 at that commit) builds
 `-X main.version`, compiled by the tree's Go (1.27.4 there), and
 `depends` on the "Always" packages of section 2 plus `ca-certificates`.
 Installing that package is the alternative to dropping a hand-built
-binary onto the ISO.
+binary onto the ISO, and it is what Sunlight's own images do: the
+`live-minimal` and `live-kde-minimal` definitions of
+[sldist](https://github.com/sunlightlinux/sldist/tree/0ea77f32c09cc491ff5c80aa5c0830123736371b/images)
+list `slinstaller` under `packages`, beside the tools of section 2.
+On 2026-12-24 the template was at 2.12.0_1 and the tree's Go at 1.27.5
+(slpkgs `next`, commit `0a8f65ab16ec`).
 
 ## 2. Tools the live ISO must carry
 
@@ -105,9 +110,16 @@ packages; the ISO carries its own copy too, for offline installs and as a
 first source:
 an xbps repository at **`/usr/share/slinstaller/repo`** holding the
 `slinit`, `slinit-services`, `sunlight-base` and `slpam` packages from
-slpkgs, with its index. Sunlight's own ISO build fills it, but that
-build script is not in a public repository; the commands below are the
-whole of what it has to do:
+slpkgs, with its index. The commands below are the whole of what an
+ISO build has to do to fill it.
+
+Sunlight's ISO build is public since 2026-12-12: it is
+[sldist](https://github.com/sunlightlinux/sldist), which builds an
+image from a YAML definition. Its definitions carry no such repository
+(nothing in sldist writes to `/usr/share/slinstaller/repo`), so an
+install from those images takes these packages from the mirror and
+needs the network; an image meant for offline installs has to add the
+repository itself:
 
 ```sh
 mkdir -p <rootfs>/usr/share/slinstaller/repo
