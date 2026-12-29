@@ -22,13 +22,16 @@ BIN="$(readlink -f "$BIN")"
 [ "$(id -u)" = 0 ] || { echo "run.sh: needs root" >&2; exit 2; }
 
 WORK="$(mktemp -d)"
-LOOPS=()
 RAID_UP=0
 cleanup() {
 	[ "$RAID_UP" = 1 ] && mdadm --stop /dev/md0 >/dev/null 2>&1 || true
 	# Unmount whatever a staged run left mounted, then release the disks.
 	for m in $(findmnt -rn -o TARGET | grep "^$WORK" | sort -r); do umount "$m" || true; done
-	for l in "${LOOPS[@]}"; do losetup -d "$l" 2>/dev/null || true; done
+	# By their files: new_disk runs in a subshell, where a list it kept
+	# would be lost, and the devices outlived the run.
+	for l in $(losetup -n -O NAME,BACK-FILE 2>/dev/null | awk -v w="$WORK/" 'index($2, w) == 1 { print $1 }'); do
+		losetup -d "$l" 2>/dev/null || true
+	done
 	rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -41,7 +44,6 @@ new_disk() {
 	local img="$WORK/disk-$RANDOM.img" dev
 	truncate -s "${1}M" "$img"
 	dev="$(losetup --find --show --partscan "$img")"
-	LOOPS+=("$dev")
 	echo "$dev"
 }
 
