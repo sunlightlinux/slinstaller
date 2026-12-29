@@ -19,9 +19,10 @@ type Edition struct {
 	// Services are slinit services enabled in the target, as the config's
 	// services are.
 	Services []string
-	// UserGroups are groups the config's users join: what the edition's
-	// services let only their members use (bluez's D-Bus policy lets the
-	// bluetooth group talk to bluetoothd).
+	// UserGroups are groups the config's users join: what only their
+	// members may use (bluez's D-Bus policy lets the bluetooth group talk
+	// to bluetoothd; /dev/kvm is the kvm group's, and without it a user's
+	// own virtual machines run emulated, many times slower).
 	UserGroups []string
 	// NetworkManager is the edition's network: networkManager is implied.
 	NetworkManager bool
@@ -98,9 +99,17 @@ var Editions = []Edition{
 			// "failed to load regulatory.db" and the card stays on the
 			// world domain: fewer channels, lower power.
 			"linux-firmware", "wireless-regdb",
+			// The wallet's settings, its password among them.
+			"kwalletmanager",
+			// Kernel limits a desktop needs higher: memory mappings
+			// (games under Wine), inotify watches (editors, file sync).
+			"sunlight-desktop-sysctl",
+			// Keeps the session responsive under heavy disk writes.
+			// Its service is the user's to enable: it is not in Services.
+			"io-tune",
 		},
 		Services:       []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon"},
-		UserGroups:     []string{"bluetooth"},
+		UserGroups:     []string{"bluetooth", "kvm"},
 		NetworkManager: true,
 		Desktop:        true,
 	},

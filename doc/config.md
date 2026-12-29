@@ -275,11 +275,17 @@ edition: server           # minimal-server (default), server or kde-minimal
     About this System (kinfocenter), KWrite, Spectacle, Ark, the system
     monitor, Gwenview, Okular, Firefox, Bluetooth (bluez and bluedevil),
     power-profiles-daemon, the KDE daemon (`kf6-kded`, for the volume
-    keys, the Wi-Fi password prompt and automount), `linux-firmware` and
+    keys, the Wi-Fi password prompt and automount), the wallet's settings
+    (`kwalletmanager`), higher kernel limits for a desktop
+    (`sunlight-desktop-sysctl`), `io-tune` (disk write tuning, installed
+    but not enabled: `slinitctl --system enable io-tune`),
+    `linux-firmware` and
     the Wi-Fi regulatory database (`wireless-regdb`). It implies
     `networkManager`, enables `sddm`, `polkitd`, `bluetoothd` and
     `power-profiles-daemon`, adds the users to the `bluetooth` group
-    (bluez's D-Bus policy lets only its members use Bluetooth), gives
+    (bluez's D-Bus policy lets only its members use Bluetooth) and to
+    `kvm` (only its members may open `/dev/kvm`; without it QEMU run by
+    a user emulates the processor, much slower), gives
     SDDM the Breeze theme, makes Breeze Dark the default look
     (`/etc/xdg/kdeglobals` and GTK's `/etc/gtk-{3,4}.0/settings.ini`,
     since 2.10.2; a file already there is kept, and a user's own choice

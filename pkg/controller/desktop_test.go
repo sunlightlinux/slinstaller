@@ -195,8 +195,9 @@ func TestKDEEditionOnRunitTarget(t *testing.T) {
 }
 
 // The KDE edition's users join the bluetooth group, so bluez's D-Bus
-// policy lets their session use Bluetooth; a target without the group
-// (useradd would fail on it) gets a warning and the account without it.
+// policy lets their session use Bluetooth, and kvm, which /dev/kvm belongs
+// to; a target without a group (useradd would fail on it) gets a warning
+// and the account without it.
 func TestKDEEditionUserGroups(t *testing.T) {
 	for _, withGroup := range []bool{true, false} {
 		cfg := twoPartConfig()
@@ -208,7 +209,7 @@ func TestKDEEditionUserGroups(t *testing.T) {
 		in.opts.Log = &log
 		group := "root:x:0:\nwheel:x:4:\n"
 		if withGroup {
-			group += "bluetooth:x:988:\n"
+			group += "bluetooth:x:988:\nkvm:x:24:\n"
 		}
 		os.WriteFile(filepath.Join(mkTarget(t, in, "etc"), "group"), []byte(group), 0o644)
 		if err := in.firstBoot(); err != nil {
@@ -220,11 +221,17 @@ func TestKDEEditionUserGroups(t *testing.T) {
 				add = line
 			}
 		}
-		if got := strings.Contains(add, "bluetooth"); got != withGroup {
-			t.Errorf("group in the target %v: useradd = %q", withGroup, add)
+		want := " -G wheel "
+		if withGroup {
+			want = " -G wheel,bluetooth,kvm "
 		}
-		if warned := strings.Contains(log.String(), "no bluetooth group"); warned == withGroup {
-			t.Errorf("group in the target %v: log = %q", withGroup, log.String())
+		if !strings.Contains(add, want) {
+			t.Errorf("groups in the target %v: useradd = %q, want%s", withGroup, add, want)
+		}
+		for _, g := range []string{"bluetooth", "kvm"} {
+			if warned := strings.Contains(log.String(), "no "+g+" group"); warned == withGroup {
+				t.Errorf("groups in the target %v: log = %q", withGroup, log.String())
+			}
 		}
 	}
 	// A group whose name merely starts the same is another group.

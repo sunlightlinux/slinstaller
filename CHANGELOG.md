@@ -10,6 +10,19 @@ change.
 
 ## [Unreleased]
 
+### Changed
+
+- The Minimal KDE edition adds the config's users to the `kvm` group, as
+  it does to `bluetooth`. `/dev/kvm` is open to that group alone, so
+  QEMU run by a user emulated the processor instead: a virtual machine
+  that boots in 4 seconds took 15. A system already installed is not
+  changed; there it is `usermod -aG kvm LOGIN`.
+- The Minimal KDE edition installs three more packages: `kwalletmanager`
+  (the wallet's settings, its password among them),
+  `sunlight-desktop-sysctl` (more memory mappings and inotify watches)
+  and `io-tune` (keeps the session responsive under heavy disk writes).
+  `io-tune` is not enabled: `slinitctl --system enable io-tune` does it.
+
 ## [2.12.0] - 2026-12-19
 
 Two changes to what is written into the installed system: the kernel

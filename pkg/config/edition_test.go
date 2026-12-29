@@ -47,6 +47,12 @@ func TestEditions(t *testing.T) {
 	if !slices.Contains(c.EditionInfo().Packages, "kf6-kded") {
 		t.Error("kde-minimal does not install kf6-kded")
 	}
+	// io-tune is installed for the user to enable: its service stays off.
+	for _, p := range []string{"kwalletmanager", "sunlight-desktop-sysctl", "io-tune"} {
+		if !slices.Contains(c.EditionInfo().Packages, p) {
+			t.Errorf("kde-minimal does not install %s", p)
+		}
+	}
 	c.Services = []string{"docker", "sddm"}
 	if got := c.AllServices(); !reflect.DeepEqual(got, []string{"polkitd", "sddm", "bluetoothd", "power-profiles-daemon", "docker"}) {
 		t.Errorf("AllServices = %v", got)
