@@ -67,12 +67,14 @@ func SHA256Script(key, pipeline, want, onMismatch string) string {
 		onMismatch += "; "
 	}
 	// A pipeline that failed before tee opened the FIFO would leave
-	// sha256sum waiting on it for ever: it is killed then.
+	// sha256sum waiting on it for ever: it is killed then. With KILL: right
+	// after the fork a TERM still meets the handler bash set for its EXIT
+	// trap, which only notes it, and the open of the FIFO goes on waiting.
 	return `h=$(mktemp -d) || exit 1
 trap 'rm -rf "$h"' EXIT
 mkfifo "$h/f" || exit 1
 sha256sum <"$h/f" >"$h/sum" & p=$!
-` + pipeline + ` || { kill $p 2>/dev/null; exit 1; }
+` + pipeline + ` || { kill -KILL $p 2>/dev/null; exit 1; }
 wait $p || { echo "` + key + `: the sha256 of $1 could not be computed" >&2; ` + onMismatch + `exit 1; }
 got=; read -r got rest <"$h/sum"
 [ "$got" = ` + want + ` ] || { echo "` + key + `: $1 is not the image ` + key + `-sha256 names: sha256 ` + want + ` expected, $got read" >&2; ` + onMismatch + `exit 1; }`

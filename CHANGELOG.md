@@ -10,6 +10,12 @@ change.
 
 ## [Unreleased]
 
+### Fixed
+
+- An install from an image with `image-sha256` whose download or unpack
+  failed at once could leave a process waiting for ever, and the
+  installer with it, instead of ending with the error.
+
 ## [2.13.1] - 2026-12-29
 
 ### Fixed
