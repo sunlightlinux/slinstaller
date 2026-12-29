@@ -10,6 +10,8 @@ change.
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-12-29
+
 ### Fixed
 
 - A swap partition has the partition type "Linux swap". It had the name
