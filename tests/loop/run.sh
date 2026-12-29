@@ -75,6 +75,8 @@ YAML
 install partition "$WORK/plain.yaml" "$disk"
 [ "$(fstype "${disk}p1")" = vfat ] || fail "plain: p1 is '$(fstype "${disk}p1")', want vfat"
 [ "$(fstype "${disk}p2")" = swap ] || fail "plain: p2 is '$(fstype "${disk}p2")', want swap"
+[ "$(sfdisk --part-type "$disk" 2)" = 0657FD6D-A4AB-43C4-84E5-0933C84B4F4F ] ||
+	fail "plain: p2 has the partition type $(sfdisk --part-type "$disk" 2), want Linux swap"
 [ "$(fstype "${disk}p3")" = ext4 ] || fail "plain: p3 is '$(fstype "${disk}p3")', want ext4"
 # The first partition starts at parted's alignment, so it is a megabyte or
 # so short of the 256 it ends at.

@@ -10,6 +10,14 @@ change.
 
 ## [Unreleased]
 
+### Fixed
+
+- A swap partition has the partition type "Linux swap". It had the name
+  `linux-swap` and the type "Linux filesystem", which `fdisk -l` shows;
+  the swap itself worked, as `/etc/fstab` names it by UUID. On a system
+  already installed, `parted DISK set N swap on` sets the type and leaves
+  the data alone.
+
 ## [2.13.0] - 2026-12-29
 
 The Minimal KDE edition: its users may use KVM, and three more packages.

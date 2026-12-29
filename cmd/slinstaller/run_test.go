@@ -518,7 +518,7 @@ func TestDryRunSizesAutoSwap(t *testing.T) {
 		t.Fatalf("dry run with an auto swap: %v", err)
 	}
 	want := config.SuggestedSwap(system.MemTotalBytes()) >> 20
-	if !strings.Contains(out, fmt.Sprintf("mkpart linux-swap 512MiB %dMiB", 512+want)) {
+	if !strings.Contains(out, fmt.Sprintf("mkpart linux-swap linux-swap 512MiB %dMiB", 512+want)) {
 		t.Errorf("swap partition not sized for this machine (%d MiB):\n%s", want, out)
 	}
 }

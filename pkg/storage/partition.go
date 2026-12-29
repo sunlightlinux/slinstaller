@@ -130,9 +130,10 @@ func (pl *Plan) diskTableCommands(disk string) [][]string {
 	}
 
 	// Flag the EFI System Partition (so firmware recognises it) and RAID
-	// members (so the raid type is set). Other partitions are referenced by
-	// UUID from fstab, so their GPT type is left at parted's default — which
-	// keeps the whole partition step on one tool, no sgdisk needed.
+	// members (so the raid type is set). Swap has its type from mkpart.
+	// Other partitions are referenced by UUID from fstab, so their GPT type
+	// is left at parted's default — which keeps the whole partition step on
+	// one tool, no sgdisk needed.
 	for _, p := range parts {
 		switch {
 		case (p.isESP() || p.SpareESP):
@@ -248,8 +249,10 @@ func noDiscard(cmd []string, p Partition) []string {
 const SizeRest = "rest"
 
 // partedMkpart builds one mkpart command. The ESP is named EFI with an
-// fat32 type, swap is named linux-swap, and anything else carries its
-// mountpoint as the partition name (or "primary" when it has none).
+// fat32 type, swap is named linux-swap and has that type too, and anything
+// else carries its mountpoint as the partition name (or "primary" when it
+// has none). The name alone leaves parted's default type, Linux filesystem.
+// An encrypted swap keeps that one: on the partition there is LUKS.
 func partedMkpart(disk string, p Partition, start, end string) []string {
 	cmd := []string{"parted", "-a", "optimal", "--script", disk, "mkpart"}
 	switch {
@@ -259,6 +262,9 @@ func partedMkpart(disk string, p Partition, start, end string) []string {
 		cmd = append(cmd, "raid")
 	case p.Filesystem == "swap":
 		cmd = append(cmd, "linux-swap")
+		if !p.Encrypted {
+			cmd = append(cmd, "linux-swap")
+		}
 	default:
 		name := p.Mountpoint
 		if name == "" {

@@ -79,7 +79,7 @@ func TestCommandsDryRun(t *testing.T) {
 	want := []string{
 		"parted -s /dev/sda mklabel gpt",
 		"parted -a optimal --script /dev/sda mkpart EFI fat32 0% 512MiB",
-		"parted -a optimal --script /dev/sda mkpart linux-swap 512MiB 2560MiB",
+		"parted -a optimal --script /dev/sda mkpart linux-swap linux-swap 512MiB 2560MiB",
 		"parted -a optimal --script /dev/sda mkpart / 2560MiB 100%", // the "rest" partition
 		"parted -s /dev/sda set 1 esp on",                           // ESP is partition 1
 		"partprobe /dev/sda",
@@ -91,6 +91,20 @@ func TestCommandsDryRun(t *testing.T) {
 		if !strings.Contains(got, line) {
 			t.Errorf("dry run missing line:\n  %s\nfull output:\n%s", line, got)
 		}
+	}
+}
+
+// Swap is made with the swap partition type; parted reads the first word
+// after mkpart as the name, and the name alone left "Linux filesystem". An
+// encrypted swap holds LUKS, so it keeps the default type.
+func TestSwapPartitionType(t *testing.T) {
+	p := Partition{Number: 2, Filesystem: "swap"}
+	if got := strings.Join(partedMkpart("/dev/sda", p, "1MiB", "2MiB"), " "); !strings.HasSuffix(got, " mkpart linux-swap linux-swap 1MiB 2MiB") {
+		t.Errorf("swap: %s", got)
+	}
+	p.Encrypted = true
+	if got := strings.Join(partedMkpart("/dev/sda", p, "1MiB", "2MiB"), " "); !strings.HasSuffix(got, " mkpart linux-swap 1MiB 2MiB") {
+		t.Errorf("encrypted swap: %s", got)
 	}
 }
 
