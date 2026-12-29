@@ -10,6 +10,11 @@ change.
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-29
+
+The Minimal KDE edition: its users may use KVM, and three more packages.
+Minimal Server and Server install what 2.12.0 did.
+
 ### Changed
 
 - The Minimal KDE edition adds the config's users to the `kvm` group, as
