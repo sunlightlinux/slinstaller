@@ -10,6 +10,13 @@ change.
 
 ## [Unreleased]
 
+### Added
+
+- `bootloader: id` names the loader's directory on the EFI System
+  Partition and its firmware entry, `Sunlight` when not set. A second
+  Sunlight installed beside the first, on the same ESP, replaced the
+  first's loader; with an id of its own both boot.
+
 ### Fixed
 
 - An install from an image with `image-sha256` whose download or unpack

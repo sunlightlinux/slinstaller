@@ -30,15 +30,15 @@ func (in *installer) keepBootable(esp string, g grub.Options) error {
 	if !strings.Contains(list, "BootOrder") && !strings.Contains(list, "BootCurrent") {
 		return nil // efibootmgr could not read the firmware: nothing known
 	}
-	if len(efiEntriesLabelled(grub.DefaultID)) > 0 {
+	if len(efiEntriesLabelled(in.bootID())) > 0 {
 		return nil
 	}
 	if !in.formattedHere(esp) {
 		in.warnf("the firmware kept no boot entry %q, and the EFI System Partition is kept from before, so its removable-media path is left alone: choose \\EFI\\%s\\grubx64.efi in the firmware's boot menu, or set bootloader: removable",
-			grub.DefaultID, grub.DefaultID)
+			in.bootID(), in.bootID())
 		return nil
 	}
-	in.warnf("the firmware kept no boot entry %q; the loader is installed at the removable-media path too, which the firmware starts by itself", grub.DefaultID)
+	in.warnf("the firmware kept no boot entry %q; the loader is installed at the removable-media path too, which the firmware starts by itself", in.bootID())
 	g.Removable = true
 	cmds, err := g.Commands()
 	if err != nil {
@@ -52,6 +52,15 @@ func (in *installer) keepBootable(esp string, g grub.Options) error {
 		}
 	}
 	return nil
+}
+
+// bootID is the loader's directory on the ESP and its firmware entry's
+// label: the config's bootloader id, or grub.DefaultID.
+func (in *installer) bootID() string {
+	if b := in.cfg.Bootloader; b != nil && b.ID != "" {
+		return b.ID
+	}
+	return grub.DefaultID
 }
 
 // formattedHere reports whether the filesystem mounted at mountpoint was

@@ -1773,7 +1773,7 @@ func (in *installer) bootloader() error {
 		}
 	}
 
-	g := grub.Options{Root: in.opts.Root, ESPDir: esp, KernelArgs: kargs}
+	g := grub.Options{Root: in.opts.Root, ID: in.bootID(), ESPDir: esp, KernelArgs: kargs}
 	if b := in.cfg.Bootloader; b != nil {
 		g.Removable = b.Removable
 		g.NoNVRAM = b.UpdateNVRAM != nil && !*b.UpdateNVRAM
@@ -1934,7 +1934,7 @@ func (in *installer) fillSpareESPs(esp string, noNVRAM bool) error {
 			return storage.RunCommands([][]string{
 				{"cp", "-a", src, dir + "/"},
 				{"mkdir", "-p", filepath.Join(dir, "EFI", "BOOT")},
-				{"cp", filepath.Join(src, grub.DefaultID, "grubx64.efi"), filepath.Join(dir, "EFI", "BOOT", "BOOTX64.EFI")},
+				{"cp", filepath.Join(src, in.bootID(), "grubx64.efi"), filepath.Join(dir, "EFI", "BOOT", "BOOTX64.EFI")},
 			}, in.opts.Runner)
 		})
 		if err != nil {
@@ -1943,7 +1943,7 @@ func (in *installer) fillSpareESPs(esp string, noNVRAM bool) error {
 		if noNVRAM {
 			continue
 		}
-		label := grub.DefaultID + " (" + filepath.Base(p.Disk) + ")"
+		label := in.bootID() + " (" + filepath.Base(p.Disk) + ")"
 		// grub-install replaces its own entry; nothing replaced these, so
 		// every reinstall and resume added another set, the new ones first
 		// in BootOrder and the old ones pointing at partitions since
@@ -1955,7 +1955,7 @@ func (in *installer) fillSpareESPs(esp string, noNVRAM bool) error {
 		cmds = append(cmds, []string{"chroot", in.opts.Root, "efibootmgr", "--create",
 			"--disk", p.Disk, "--part", fmt.Sprintf("%d", p.Number),
 			"--label", label,
-			"--loader", `\EFI\` + grub.DefaultID + `\grubx64.efi`})
+			"--loader", `\EFI\` + in.bootID() + `\grubx64.efi`})
 		if err := storage.RunCommands(cmds, in.opts.Runner); err != nil {
 			return err
 		}

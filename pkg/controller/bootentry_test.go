@@ -69,6 +69,30 @@ func TestBootloaderLeavesAKeptESPsFallbackAlone(t *testing.T) {
 	}
 }
 
+// A bootloader id of the config's own is used everywhere the loader is
+// named: another Sunlight's entry is not taken for this install's, and
+// verify looks for the loader where it was put.
+func TestBootloaderID(t *testing.T) {
+	withBootList(t, "BootOrder: 0002\nBoot0002* Sunlight\tHD(1,GPT,...)\n")
+	var r recorder
+	cfg := twoPartConfig()
+	cfg.Bootloader = &config.Bootloader{ID: "Sunlight-test"}
+	in := stagedInstaller(t, cfg, &r)
+	mkTarget(t, in, "etc", "default")
+	if err := in.bootloader(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(r.flat(), "--bootloader-id=Sunlight-test") || strings.Count(r.flat(), "--removable") != 1 {
+		t.Errorf("grub-install:\n%s", r.flat())
+	}
+
+	in, _ = bootableTarget(t)
+	in.cfg.Bootloader = cfg.Bootloader
+	if err := in.verify(); err == nil || !strings.Contains(err.Error(), "EFI/Sunlight-test/grubx64.efi") {
+		t.Errorf("verify without the loader at its id: %v", err)
+	}
+}
+
 // Nothing is added when the entry is there, when the firmware list could
 // not be read, when no entry was asked for, or when the removable copy is
 // configured already (it is made once, by grub.Options.Commands).

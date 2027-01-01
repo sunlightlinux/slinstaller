@@ -219,6 +219,7 @@ targetMedia:
     - { name: "@",     mountpoint: / }
     - { name: "@home", mountpoint: /home }
 bootloader:
+  id: Sunlight            # EFI/<id> on the ESP and the firmware entry's name
   terminal: serial        # the boot menu on the kernel's serial console too
   removable: true         # also install at EFI/BOOT/BOOTX64.EFI
   update-nvram: true      # false leaves the firmware's boot entries alone
@@ -239,6 +240,12 @@ edition: server           # minimal-server (default), server or kde-minimal
 - **`size: auto`** (a swap partition or volume, or `swapFileSize`) is sized
   from the machine's memory, between 1 and 8 GiB.
 - **`spare: true`** on a `type: raid` partition makes it a hot spare.
+- **`bootloader: id`** is the loader's directory on the EFI System
+  Partition (`EFI/<id>`) and the name of its entry in the firmware's boot
+  menu, `Sunlight` when not set. A second Sunlight that keeps the ESP of
+  the first needs another one (`Sunlight-test`): with the same id its
+  loader replaces the first's, which then no longer boots by itself.
+  Letters, digits, `-` and `_`, up to 32; not `boot` or `microsoft`.
 - **`bootloader: removable`** installs the loader at the removable-media
   path as well, for firmware that has no entry for the disk. Without it,
   the install still checks that the firmware kept the entry

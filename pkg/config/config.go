@@ -674,6 +674,11 @@ type Bootloader struct {
 	// kernel uses (console=ttyS… among the kernel arguments).
 	Terminal string `yaml:"terminal,omitempty"`
 
+	// ID names the loader's directory on the ESP (EFI/<id>) and its
+	// firmware boot entry: a second Sunlight that shares an ESP needs one
+	// of its own, or its loader replaces the first's. "" is "Sunlight".
+	ID string `yaml:"id,omitempty"`
+
 	// Removable also installs the loader at the removable-media path
 	// (EFI/BOOT/BOOTX64.EFI), which the firmware boots when it has no
 	// entry of its own for the disk.
@@ -690,7 +695,9 @@ type Bootloader struct {
 }
 
 var (
-	uuidRe   = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	// A directory name FAT takes as it is, and an argument of grub-install.
+	bootIDRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$`)
 	vfatIDRe = regexp.MustCompile(`^[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}$`)
 )
 
@@ -2365,6 +2372,16 @@ func (c *Config) checkArgs() []string {
 			if p = strings.TrimSpace(p); p != "" && notPackage(p) {
 				add("%s: %q is not a package name", key, p)
 			}
+		}
+	}
+	// A path on the ESP: "../x" or another system's directory would be
+	// written over, whatever validation is skipped.
+	if b := c.Bootloader; b != nil && b.ID != "" {
+		switch {
+		case !bootIDRe.MatchString(b.ID):
+			add("bootloader: id %q is not a name of 1 to 32 letters, digits, - and _", b.ID)
+		case strings.EqualFold(b.ID, "boot"), strings.EqualFold(b.ID, "microsoft"):
+			add("bootloader: id %q is a directory of the firmware's or of Windows on the EFI System Partition; choose another", b.ID)
 		}
 	}
 	for _, k := range c.KernelRemove {

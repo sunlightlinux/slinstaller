@@ -143,6 +143,32 @@ func TestBootloaderValidation(t *testing.T) {
 	}
 }
 
+// The id is a directory on the ESP: a path, or another system's directory,
+// is refused also where skipValidationAll turns the rest off.
+func TestBootloaderID(t *testing.T) {
+	for id, want := range map[string]string{
+		"":                      "",
+		"Sunlight-test":         "",
+		"a_2":                   "",
+		"../Microsoft":          "is not a name",
+		"a b":                   "is not a name",
+		"-x":                    "is not a name",
+		"x.":                    "is not a name",
+		strings.Repeat("a", 33): "is not a name",
+		"BOOT":                  "choose another",
+		"microsoft":             "choose another",
+	} {
+		for _, skip := range []bool{false, true} {
+			c := btrfsConfig()
+			c.Bootloader, c.SkipValidationAll = &Bootloader{ID: id}, skip
+			err := c.Validate()
+			if (want == "") != (err == nil) || (want != "" && !strings.Contains(err.Error(), want)) {
+				t.Errorf("id %q (skip %v): %v, want %q", id, skip, err, want)
+			}
+		}
+	}
+}
+
 func TestInitramfsValidation(t *testing.T) {
 	for value, want := range map[string]string{
 		"":         "",

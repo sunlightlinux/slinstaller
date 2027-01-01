@@ -33,7 +33,7 @@ func (in *installer) verify() error {
 	if esp == "" {
 		add("no EFI System Partition in the plan")
 	} else {
-		g := grub.Options{}
+		g := grub.Options{ID: in.bootID()}
 		if b := in.cfg.Bootloader; b != nil {
 			g.Removable = b.Removable
 		}
