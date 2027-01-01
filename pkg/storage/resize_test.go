@@ -171,14 +171,14 @@ func TestResizeBtrfs(t *testing.T) {
 	// A filesystem that cannot be mounted is not shrunk, and so its
 	// partition is not cut down either.
 	var ran []string
-	err := pl.Resize(func(args []string) error { ran = append(ran, command(args)[0]); return nil })
+	err := pl.Resize(func(args []string) error { ran = append(ran, command(args)[0]); return nil }, func() {})
 	if err == nil || len(ran) != 0 {
 		t.Errorf("Resize on an unmountable btrfs: %v, ran %v", err, ran)
 	}
 	// The others are run as shown, stopping at the first failure.
 	pl.Parts[1].Filesystem = "ext4"
 	ran = nil
-	if err := pl.Resize(func(args []string) error { ran = append(ran, command(args)[0]); return nil }); err != nil || strings.Join(ran, ",") != "e2fsck,resize2fs,sh,partprobe" {
+	if err := pl.Resize(func(args []string) error { ran = append(ran, command(args)[0]); return nil }, func() {}); err != nil || strings.Join(ran, ",") != "e2fsck,resize2fs,sh,partprobe" {
 		t.Errorf("Resize ext4: %v, ran %v", err, ran)
 	}
 	ran = nil
@@ -189,7 +189,7 @@ func TestResizeBtrfs(t *testing.T) {
 			return boom
 		}
 		return nil
-	})
+	}, func() {})
 	if !errors.Is(err, boom) || strings.Join(ran, ",") != "e2fsck,resize2fs" {
 		t.Errorf("failed Resize: %v, ran %v", err, ran)
 	}
@@ -209,13 +209,29 @@ func TestResizeE2fsckCorrected(t *testing.T) {
 				return exec.Command("sh", "-c", fmt.Sprintf("exit %d", code)).Run()
 			}
 			return nil
-		})
+		}, func() {})
 		if wantOK && (err != nil || strings.Join(ran, ",") != "e2fsck,resize2fs,sh,partprobe") {
 			t.Errorf("e2fsck exit %d: %v, ran %v", code, err, ran)
 		}
 		if !wantOK && (err == nil || strings.Join(ran, ",") != "e2fsck") {
 			t.Errorf("e2fsck exit %d should stop the resize: %v, ran %v", code, err, ran)
 		}
+	}
+}
+
+// udev is waited for after each partition is cut: the next one's commands
+// open it by a path udev may be making again.
+func TestResizeSettlesAfterEachPartprobe(t *testing.T) {
+	pl := &Plan{Disk: "/dev/sda", Parts: []Partition{
+		{Device: "/dev/sda2", Number: 2, Filesystem: "ext4", ResizeMiB: 1024},
+		{Device: "/dev/sda3", Number: 3, Filesystem: "ext4", ResizeMiB: 2048},
+	}}
+	var ran []string
+	err := pl.Resize(func(args []string) error { ran = append(ran, command(args)[0]); return nil },
+		func() { ran = append(ran, "settle") })
+	want := "e2fsck,resize2fs,sh,partprobe,settle,e2fsck,resize2fs,sh,partprobe,settle"
+	if err != nil || strings.Join(ran, ",") != want {
+		t.Errorf("Resize of two partitions: %v, ran %v", err, ran)
 	}
 }
 

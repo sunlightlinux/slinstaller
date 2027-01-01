@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // MountOrder returns the partitions that have a mountpoint, ordered so a
@@ -90,12 +91,29 @@ func (m *Mounter) MountAll(pl *Plan) error {
 		if err := m.inside(target); err != nil {
 			return err
 		}
-		if err := syscall.Mount(p.EffectiveDevice(), target, p.Filesystem, syscall.MS_RELATIME, p.mountData()); err != nil {
+		if err := mountDevice(p.EffectiveDevice(), target, p.Filesystem, syscall.MS_RELATIME, p.mountData()); err != nil {
 			return fmt.Errorf("storage: mount %s on %s: %w", p.EffectiveDevice(), target, err)
 		}
 		m.mounted = append(m.mounted, target)
 	}
 	return nil
+}
+
+// mountWait is how long mountDevice waits for a device that is not there.
+var mountWait = 3 * time.Second
+
+// mountDevice is mount(2), tried again for a moment while the device is
+// not there. Whatever closes a disk it had open for writing, parted's print
+// included, has udev read the partition table again, and the partitions'
+// nodes are gone until it has; "udevadm settle" can return before udev has
+// heard of it.
+func mountDevice(device, target, fstype string, flags uintptr, data string) error {
+	for end := time.Now().Add(mountWait); ; time.Sleep(50 * time.Millisecond) {
+		err := syscall.Mount(device, target, fstype, flags, data)
+		if (err != syscall.ENOENT && err != syscall.ENXIO) || time.Now().After(end) {
+			return err
+		}
+	}
 }
 
 // metaMounts are the kernel filesystems bind-mounted into the target so
@@ -292,7 +310,7 @@ func WithMounted(device, fstype string, f func(dir string) error) (err error) {
 		return fmt.Errorf("storage: %w", err)
 	}
 	defer os.Remove(top)
-	if err := syscall.Mount(device, top, fstype, 0, ""); err != nil {
+	if err := mountDevice(device, top, fstype, 0, ""); err != nil {
 		return fmt.Errorf("storage: mount %s to work inside it: %w", device, err)
 	}
 	defer func() {

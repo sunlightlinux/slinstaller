@@ -434,10 +434,12 @@ func (in *installer) partition() error {
 	// An existing partition asked to give up space does so now, and a new
 	// partition waiting for that space is given its place.
 	if len(in.plan.ResizeCommands()) > 0 {
-		if err := in.plan.Resize(in.opts.Runner); err != nil {
+		// CheckCreateNumbers' parted has udev read the table again: the
+		// partition to shrink was at times not there when it was opened.
+		in.settle()
+		if err := in.plan.Resize(in.opts.Runner, in.settle); err != nil {
 			return err
 		}
-		in.settle()
 	}
 	if err := in.plan.PlaceInFree(); err != nil {
 		return err
@@ -515,7 +517,13 @@ func (in *installer) partition() error {
 	if err != nil {
 		return err
 	}
-	return storage.RunCommands(mkfs, in.opts.Runner)
+	if err := storage.RunCommands(mkfs, in.opts.Runner); err != nil {
+		return err
+	}
+	// What comes next may read the filesystems from udev, as lsblk does: a
+	// --discover right after --through partition described a root with none.
+	in.settle()
+	return nil
 }
 
 // PartitionCommands is what the partition stage runs, in its order, for a

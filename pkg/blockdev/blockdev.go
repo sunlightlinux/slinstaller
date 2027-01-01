@@ -48,6 +48,7 @@ type Device struct {
 // List runs lsblk and returns the top-level block devices, each with its
 // partitions as children.
 func List() ([]Device, error) {
+	settle()
 	out, err := exec.Command("lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,TYPE,MODEL,SERIAL,WWN,MOUNTPOINT,FSTYPE,LABEL,PARTLABEL,UUID").Output()
 	if err != nil {
 		return nil, fmt.Errorf("blockdev: lsblk: %w", storage.WithStderr(err))
@@ -78,6 +79,14 @@ func FindByPath(devs []Device, path string) *Device {
 		}
 	}
 	return nil
+}
+
+// settle waits, bounded, for udev to be done with what was just written or
+// partitioned. lsblk has the filesystem types from udev, and parted has udev
+// read the table again even when it only printed it: listed meanwhile, a
+// partition has no filesystem, and one to be kept was refused as empty.
+func settle() {
+	_ = exec.Command("udevadm", "settle", "--timeout=10").Run() // no udev: nothing to wait for
 }
 
 // parse turns lsblk -J output into devices. It is separate from List so

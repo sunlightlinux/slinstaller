@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 )
 
 // The mounts are real mount(2) calls, which need root. Rather than leave them
@@ -160,11 +161,28 @@ func mountChild(t *testing.T) {
 			}
 		}
 		return nil
-	})
+	}, func() {})
 	WithMountedFS = saved
 	if rerr != nil || strings.Join(resized, ";") != "btrfs filesystem resize 512M" {
 		t.Errorf("Resize btrfs = %v, %v", resized, rerr)
 	}
+
+	// A mount is tried again while what it needs is not there yet (the
+	// directory here; a partition udev is making again in an install), and
+	// gives up with the kernel's own error.
+	late := filepath.Join(os.TempDir(), "late-mount")
+	time.AfterFunc(200*time.Millisecond, func() { os.Mkdir(late, 0o755) })
+	if err := mountDevice("tmpfs", late, "tmpfs", 0, ""); err != nil {
+		t.Errorf("mountDevice did not wait: %v", err)
+	}
+	syscall.Unmount(late, 0)
+	os.Remove(late)
+	savedWait := mountWait
+	mountWait = 100 * time.Millisecond
+	if err := mountDevice("tmpfs", late, "tmpfs", 0, ""); err != syscall.ENOENT {
+		t.Errorf("mountDevice on a path that never comes: %v", err)
+	}
+	mountWait = savedWait
 
 	// What a staged install leaves mounted is found from the mount table and
 	// unmounted, deepest first, without the list the installer kept.

@@ -33,6 +33,26 @@ func TestListRunsLsblk(t *testing.T) {
 	}
 }
 
+// The listing waits for udev first: lsblk reads the filesystems from it.
+func TestListWaitsForUdev(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"udevadm": `echo "udevadm $*" >> "` + dir + `/log"`,
+		"lsblk":   `echo lsblk >> "` + dir + `/log"; echo '{"blockdevices":[]}'`,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if _, err := List(); err != nil {
+		t.Fatal(err)
+	}
+	if log, _ := os.ReadFile(filepath.Join(dir, "log")); string(log) != "udevadm settle --timeout=10\nlsblk\n" {
+		t.Errorf("ran:\n%s", log)
+	}
+}
+
 func TestListFailures(t *testing.T) {
 	// lsblk failing, or printing something that is not its JSON, is an error
 	// — never an empty list, which would read as "no disks".

@@ -91,8 +91,9 @@ var WithMountedFS = func(fs string) string { return fs }
 
 // Resize carries out ResizeCommands. They are run as they are, except that a
 // btrfs filesystem is mounted on a directory of its own for its resize, as
-// the tool needs.
-func (pl *Plan) Resize(run Runner) error {
+// the tool needs, and that settle runs after each partprobe: the next
+// partition's commands open it by a path udev may be making again.
+func (pl *Plan) Resize(run Runner, settle func()) error {
 	for _, c := range pl.ResizeCommands() {
 		if c[0] == "e2fsck" {
 			if err := run(c); err != nil && !e2fsckFixed(err) {
@@ -104,6 +105,9 @@ func (pl *Plan) Resize(run Runner) error {
 		if b[0] != "btrfs" {
 			if err := RunCommands([][]string{c}, run); err != nil {
 				return err
+			}
+			if b[0] == "partprobe" {
+				settle()
 			}
 			continue
 		}

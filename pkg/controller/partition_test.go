@@ -344,7 +344,7 @@ echo "2:513MiB:41473MiB:40960MiB:ext4::;"; echo "1:41473MiB:102400MiB:60927MiB:f
 		t.Fatal(err)
 	}
 	flat := r.flat()
-	order := []string{"e2fsck -f -p /dev/sda2", "resize2fs /dev/sda2 40960M", "sfdisk --no-reread -N 2 /dev/sda", "41473MiB 102399MiB", "mkfs.ext4"}
+	order := []string{"udevadm settle", "e2fsck -f -p /dev/sda2", "resize2fs /dev/sda2 40960M", "sfdisk --no-reread -N 2 /dev/sda", "41473MiB 102399MiB", "mkfs.ext4"}
 	last := -1
 	for _, step := range order {
 		i := strings.Index(flat, step)

@@ -15,6 +15,16 @@ change.
 - An install from an image with `image-sha256` whose download or unpack
   failed at once could leave a process waiting for ever, and the
   installer with it, instead of ending with the error.
+- Shrinking a btrfs partition no longer stops at times with "mount
+  /dev/sda2 to work inside it: no such file or directory". Reading the
+  partition table with parted has udev make the partitions' device nodes
+  again, and the installer opened one while it was gone. It now waits for
+  udev before the shrink, and tries a mount again for up to 3 seconds
+  while the device is not there. Nothing had been changed on the disk
+  when it stopped.
+- For the same reason `--discover` could leave out a partition's
+  filesystem, and a config that keeps a partition could be refused as
+  "to be kept as vfat, but holds -". The list of disks waits for udev.
 
 ## [2.13.1] - 2026-12-29
 
