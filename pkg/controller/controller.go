@@ -1097,6 +1097,9 @@ func (in *installer) baseInstall() error {
 	if in.cfg.Image != "" {
 		return in.unpackImage()
 	}
+	if err := in.ignoreKernels(); err != nil {
+		return err
+	}
 	install := func(packages []string) error {
 		cmds, err := xbps.Options{
 			Root:       in.opts.Root,
@@ -1138,6 +1141,19 @@ func (in *installer) baseInstall() error {
 	}
 	return in.writeTargetRepos()
 }
+
+// ignoreKernels tells the target's xbps to leave out the kernels of
+// kernel-remove (xbps.IgnoreConfig).
+func (in *installer) ignoreKernels() error {
+	if len(in.cfg.KernelRemove) == 0 {
+		return nil
+	}
+	return writeTargetFile(in.opts.Root, xbps.IgnoreFile, []byte(xbps.IgnoreConfig(in.cfg.KernelRemove)), 0o644)
+}
+
+// removeScript removes the packages named that are installed: with
+// ignoreKernels before the install, those an image came with.
+const removeScript = `for p; do ! xbps-query "$p" >/dev/null 2>&1 || xbps-remove -Ry "$p" || exit 1; done`
 
 // ImageCommand is the command that unpacks a root filesystem image into
 // root: unsquashfs for a squashfs, tar for anything else (tar works out the
@@ -1378,7 +1394,10 @@ func (in *installer) writeTargetRepos() error {
 		}
 	}
 	if len(in.cfg.KernelRemove) > 0 {
-		remove := append([]string{"chroot", in.opts.Root, "xbps-remove", "-Ry"}, in.cfg.KernelRemove...)
+		if err := in.ignoreKernels(); err != nil { // an image, unpacked since
+			return err
+		}
+		remove := append([]string{"chroot", in.opts.Root, "sh", "-c", removeScript, "sh"}, in.cfg.KernelRemove...)
 		if err := storage.RunCommands([][]string{remove}, in.opts.Runner); err != nil {
 			return err
 		}
@@ -1851,6 +1870,10 @@ func (in *installer) bootloader() error {
 		if err := in.forceDracutModule("mdraid"); err != nil {
 			return err
 		}
+	}
+
+	if err := in.bindTPM2(); err != nil {
+		return err
 	}
 
 	// Rebuild the initramfs now that /etc/crypttab, /etc/mdadm.conf and the

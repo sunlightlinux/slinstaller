@@ -62,6 +62,9 @@ const (
 	// pam_slinit.so, which registers logins with slinit-logind; the
 	// live medium's pam-base names it in system-login.
 	defaultPackages = "sunlight-base,grub-x86_64-efi,slpam"
+	// ltsPackages are they for slinit: lts. slpam registers logins with
+	// slinit-logind, which the LTS line does not have, and conflicts.
+	ltsPackages = "sunlight-base-lts,grub-x86_64-efi"
 
 	// defaultExtraRepo is the Sunlight package mirror, layered ahead of Void
 	// (see --extra-repo). Signed (its key is embedded below) and fetched over
@@ -592,6 +595,17 @@ restart:
 	if err != nil {
 		return err
 	}
+	if cfg.Slinit == config.SlinitLTS && pkgs == defaultPackages {
+		pkgs = ltsPackages
+	}
+	if cfg.TPM2Unlock {
+		if why := controller.CheckTPM2Layout(plan); why != "" {
+			return fmt.Errorf("tpm2-unlock: %s", why)
+		}
+		if apply && !hasTPM2() {
+			return fmt.Errorf("tpm2-unlock: this machine has no TPM 2.0 the kernel can use (in the firmware setup it may be named fTPM, PTT or Security Device)")
+		}
+	}
 	// What the partition stage runs, LUKS, RAID and LVM included: the
 	// disk's own commands alone left pvcreate, mdadm --create and
 	// luksFormat out of what the operator read before --apply.
@@ -627,10 +641,19 @@ restart:
 			}
 		}
 	}
+	if cfg.TPM2Unlock && !hasTPM2() {
+		fmt.Fprintln(os.Stderr, "\n(it will refuse: tpm2-unlock, and this machine has no TPM 2.0)")
+		refuses = true
+	}
 	// Said, not refused: clr-installer configs with a plain swap beside an
 	// encrypted root install as they did.
 	if plain := plan.PlainSwaps(); len(plain) > 0 {
 		fmt.Fprintf(os.Stderr, "warning: the root is encrypted but the swap on %s is not: what is swapped out is written there in the clear (type: crypt encrypts it, unlocked with the root at boot)\n", strings.Join(plain, ", "))
+	}
+	// Asked for in the config, so not refused: but the path holds one
+	// loader, and on a kept ESP it may be another system's.
+	if esp := plan.KeptESP(); esp != "" && cfg.Bootloader != nil && cfg.Bootloader.Removable {
+		fmt.Fprintf(os.Stderr, "warning: bootloader: removable replaces EFI/BOOT/BOOTX64.EFI on %s, which is kept from before: another system that boots from that path (Windows' fallback, a system moved from another machine) no longer does\n", esp)
 	}
 	// And again, in short, where the plan ends, so it is in view when the
 	// operator confirms.
@@ -729,7 +752,11 @@ restart:
 		}
 	}
 	if fromImage {
-		if need := append(layoutPackages(plan), cfg.Packages...); len(need) > 0 {
+		need := append(layoutPackages(plan), cfg.Packages...)
+		if cfg.TPM2Unlock {
+			need = append(need, "clevis", "tpm2-tools")
+		}
+		if len(need) > 0 {
 			fmt.Fprintf(os.Stderr, "note: installing from an image, no packages are installed; the image has to hold: %s\n", strings.Join(need, ", "))
 		}
 		repo, extraRepos, packages = "", nil, nil
@@ -1386,6 +1413,9 @@ func installStoppable(cfg *config.Config, opts controller.Options) error {
 	return controller.Install(cfg, opts)
 }
 
+// hasTPM2 is system.HasTPM2, replaced in tests.
+var hasTPM2 = system.HasTPM2
+
 // partitionTools are the commands the partition stage runs on the live
 // system for this plan: the disk's own (RequiredTools), and cryptsetup,
 // LVM and mdadm where the layout has them.
@@ -1497,6 +1527,15 @@ func resolvePackages(opts controller.Options, cfg *config.Config) error {
 			return nil, err
 		}
 		defer os.RemoveAll(scratch)
+		if len(cfg.KernelRemove) > 0 { // left out as in the install
+			path := filepath.Join(scratch, xbps.IgnoreFile)
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				return nil, err
+			}
+			if err := os.WriteFile(path, []byte(xbps.IgnoreConfig(cfg.KernelRemove)), 0o644); err != nil {
+				return nil, err
+			}
+		}
 		cmds, err := xbps.Options{
 			Repo: opts.Repo, LocalRepos: opts.LocalRepos, ExtraRepos: opts.ExtraRepos,
 			KeysDir: opts.KeysDir, Arch: opts.Arch, ProxyEnv: cfg.ProxyEnv(), Packages: packages,
@@ -2114,6 +2153,10 @@ func installPackages(pkgs string, plan *storage.Plan, cfg *config.Config) []stri
 	// boot. (ext4's e2fsprogs and vfat's dosfstools are in base-system.)
 	for _, p := range layoutPackages(plan) {
 		addPkg(p)
+	}
+	if cfg.TPM2Unlock {
+		addPkg("clevis")
+		addPkg("tpm2-tools")
 	}
 	if cfg.Bootloader != nil && cfg.Bootloader.ProbeOtherOS {
 		addPkg("os-prober")

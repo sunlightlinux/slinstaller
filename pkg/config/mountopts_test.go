@@ -169,6 +169,47 @@ func TestBootloaderID(t *testing.T) {
 	}
 }
 
+func TestSlinitLineAndBaseKernel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		set  func(*Config)
+		want string
+	}{
+		"lts":               {func(c *Config) { c.Slinit = "lts" }, ""},
+		"current":           {func(c *Config) { c.Slinit = "current" }, ""},
+		"unknown":           {func(c *Config) { c.Slinit = "4.0" }, "is not current or lts"},
+		"lts desktop":       {func(c *Config) { c.Slinit, c.Edition = "lts", EditionKDEMinimal }, "no login manager"},
+		"no kernel left":    {func(c *Config) { c.KernelRemove = []string{"linux-next-full"} }, "names no other"},
+		"another kernel":    {func(c *Config) { c.Kernel, c.KernelRemove = "linux6.18", []string{"linux-next-full"} }, ""},
+		"another, packages": {func(c *Config) { c.Packages, c.KernelRemove = []string{"linux6.18"}, []string{"linux-next-full"} }, ""},
+	} {
+		c := btrfsConfig()
+		tc.set(c)
+		err := c.Validate()
+		if (tc.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+func TestTPM2PCRs(t *testing.T) {
+	for _, tc := range []struct {
+		unlock bool
+		pcrs   string
+		want   string
+	}{
+		{true, "", ""}, {true, "7", ""}, {true, "0,2,3,7", ""},
+		{true, "4", "not one of"}, {true, "7,", "not one of"}, {true, `7"`, "not one of"},
+		{false, "7", "without tpm2-unlock"},
+	} {
+		c := btrfsConfig()
+		c.TPM2Unlock, c.TPM2PCRs = tc.unlock, tc.pcrs
+		err := c.Validate()
+		if (tc.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%+v: %v", tc, err)
+		}
+	}
+}
+
 func TestInitramfsValidation(t *testing.T) {
 	for value, want := range map[string]string{
 		"":         "",

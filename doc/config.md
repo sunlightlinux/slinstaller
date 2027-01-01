@@ -230,6 +230,7 @@ power-state: poweroff     # reboot, poweroff, halt or kexec when the install end
 write-files:
 - { path: /etc/motd, content: "Welcome.\n", permissions: "0644" }
 services: [docker]        # slinit services enabled in the target
+tpm2-unlock: false        # true: the TPM 2.0 unlocks an encrypted root
 initramfs: hostonly       # or generic; hostonly is the default
 networkManager: true      # NetworkManager in place of dhcpcd, live Wi-Fi carried over
 edition: server           # minimal-server (default), server or kde-minimal
@@ -240,6 +241,21 @@ edition: server           # minimal-server (default), server or kde-minimal
 - **`size: auto`** (a swap partition or volume, or `swapFileSize`) is sized
   from the machine's memory, between 1 and 8 GiB.
 - **`spare: true`** on a `type: raid` partition makes it a hot spare.
+- **`tpm2-unlock: true`** has the machine's TPM 2.0 unlock the encrypted
+  root at boot, with no question asked. The passphrase keeps its own key
+  slot and is asked for when the TPM does not answer: after Secure Boot is
+  switched or the TPM cleared, or with the disk in another machine. It
+  needs a `/boot` that is not encrypted; GRUB cannot use the TPM.
+  **It protects a disk that leaves the machine, not a machine that is
+  taken whole:** Secure Boot is not supported, so whoever holds the
+  machine can start it, or start another system on it, and the TPM gives
+  the key. Where that matters, leave it off.
+- **`tpm2-pcrs`** are the PCRs the key is bound to, `"7"` (the state of
+  Secure Boot) when not set; 0, 2 and 3 (the firmware and its extensions)
+  can be added, as `"0,7"`, and a firmware update then asks for the
+  passphrase. Bind again, after such a change, with
+  `clevis luks regen -d DEVICE -s SLOT` (`clevis luks list -d DEVICE` shows
+  the slot).
 - **`bootloader: id`** is the loader's directory on the EFI System
   Partition (`EFI/<id>`) and the name of its entry in the firmware's boot
   menu, `Sunlight` when not set. A second Sunlight that keeps the ESP of
@@ -254,7 +270,8 @@ edition: server           # minimal-server (default), server or kde-minimal
   not, the loader goes to the removable-media path too, with a warning,
   on an ESP the install formatted. A kept ESP's removable path may be
   another system's (Windows' fallback) and is left alone, with a
-  warning saying how to boot the disk.
+  warning saying how to boot the disk. `removable: true` with a kept ESP
+  does replace it, and the plan warns of that.
 - **`wipe`** other than `superblock` goes over the whole disk and takes as
   long as the disk is large.
 - **`services`** enables slinit services in the target, as `slinitctl
@@ -452,7 +469,8 @@ saying what goes where.
 | `kernel-fallback: linux-lts` | the config | the kernel to try when the configured one cannot be installed |
 | `power-state-delay: 30` | the config | seconds before the machine reboots or powers off |
 | `system-upgrade: true` | the config | the installed system brought up to date before the bootloader is set up |
-| `kernel-remove: [linux6.18]` | the config | kernel packages removed once the base system is in |
+| `kernel-remove: [linux-next-full]` | the config | kernel packages left out of the installed system, also where the base system depends on them, and kept out of its updates (`/etc/xbps.d/20-slinstaller-ignore.conf`); name another with `kernel` |
+| `slinit: lts` | the config | the long-term support line of slinit (4.0, fixes only) in place of the current one. For a server: it has no login manager, so the `kde-minimal` edition refuses it |
 | `partitions: [...]` | a `raid` entry | a partition table on the array itself (`/dev/md0p1`, …) |
 | `message-url` | the config | where installer messages are looked for and shown |
 | `image-sha256`, `disk-image-sha256` | the config | the sha256 the image must have; any other is refused (see above) |

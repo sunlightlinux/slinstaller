@@ -12,6 +12,18 @@ change.
 
 ### Added
 
+- `tpm2-unlock: true` has the machine's TPM 2.0 unlock an encrypted root
+  at boot (clevis, with its dracut module); the passphrase still opens it.
+  It protects a disk that leaves the machine, not a machine taken whole:
+  see [doc/config.md](doc/config.md). `tpm2-pcrs` names the PCRs.
+- A warning with the plan when `bootloader: removable` would replace the
+  removable-media loader of an EFI System Partition that is kept, which
+  may be another system's.
+- `tests/vm/run.py` installs from a live ISO into a virtual machine and
+  boots the result: two systems on one EFI System Partition, the LTS line
+  with another kernel, and a root unlocked by a TPM.
+- `slinit: lts` installs the long-term support line of slinit, for a
+  server (`sunlight-base-lts`).
 - `bootloader: id` names the loader's directory on the EFI System
   Partition and its firmware entry, `Sunlight` when not set. A second
   Sunlight installed beside the first, on the same ESP, replaced the
@@ -19,6 +31,11 @@ change.
 
 ### Fixed
 
+- `kernel-remove` works for the kernel the base system depends on:
+  `linux-next-full` stopped the install, after the disk was wiped, with
+  "in transaction breaks installed pkg". The kernels named are not
+  installed in the first place, nor brought back by an update. Removing
+  the base system's kernel with no other named is refused.
 - An install from an image with `image-sha256` whose download or unpack
   failed at once could leave a process waiting for ever, and the
   installer with it, instead of ending with the error.

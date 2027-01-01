@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -222,6 +223,16 @@ type Config struct {
 	// in place — the kernel an image came with, when the config installs or
 	// keeps another.
 	KernelRemove []string `yaml:"kernel-remove,omitempty"`
+
+	// Slinit is the release line of the init: "" or "current", or "lts",
+	// the 4.0 line, which gets fixes only. It is for servers.
+	Slinit string `yaml:"slinit,omitempty"`
+
+	// TPM2Unlock has the machine's TPM 2.0 unlock the encrypted root at
+	// boot; the passphrase still opens it. TPM2PCRs are the PCRs the key
+	// is bound to, "7" when not set.
+	TPM2Unlock bool   `yaml:"tpm2-unlock,omitempty"`
+	TPM2PCRs   string `yaml:"tpm2-pcrs,omitempty"`
 
 	// KernelFallback is the kernel package to install when the configured
 	// one cannot be: the base install is tried once more with it.
@@ -666,6 +677,12 @@ func (c *Config) PowerAction() string {
 	}
 	return ""
 }
+
+// SlinitLTS is the slinit key's value for the long-term support line.
+const SlinitLTS = "lts"
+
+// defaultKernel is the kernel sunlight-base depends on.
+const defaultKernel = "linux-next-full"
 
 // Bootloader is how GRUB is installed.
 type Bootloader struct {
@@ -1618,6 +1635,19 @@ func (c *Config) Validate() error {
 		if k != "" && k == c.KernelPackage() {
 			add("kernel-remove: %s is the kernel the config installs", k)
 		}
+		if k == defaultKernel && c.KernelPackage() == "" && c.Image == "" &&
+			!slices.ContainsFunc(c.Packages, func(p string) bool { return strings.HasPrefix(strings.TrimSpace(p), "linux") }) {
+			add("kernel-remove: %s is the kernel of the base system, and the config names no other (kernel)", k)
+		}
+	}
+	switch c.Slinit {
+	case "", "current":
+	case SlinitLTS:
+		if c.EditionInfo().Desktop {
+			add("slinit: lts has no login manager (slinit-logind, slpam), which the %s edition needs", c.Edition)
+		}
+	default:
+		add("slinit: %q is not current or lts", c.Slinit)
 	}
 	if c.KernelFallback != "" && c.KernelPackage() == "" {
 		add("kernel-fallback: there is no kernel named for %s to fall back from", c.KernelFallback)
@@ -2371,6 +2401,20 @@ func (c *Config) checkArgs() []string {
 		for _, p := range pkgs[key] {
 			if p = strings.TrimSpace(p); p != "" && notPackage(p) {
 				add("%s: %q is not a package name", key, p)
+			}
+		}
+	}
+	if c.TPM2PCRs != "" {
+		if !c.TPM2Unlock {
+			add("tpm2-pcrs: nothing is bound to them without tpm2-unlock: true")
+		}
+		for _, n := range strings.Split(c.TPM2PCRs, ",") {
+			switch n {
+			case "0", "2", "3", "7":
+			default:
+				// The others differ between the live medium, where the key
+				// is bound, and the installed system: it never unlocked.
+				add("tpm2-pcrs: %q is not one of 0, 2, 3 and 7 (separated by commas), the PCRs that are the same on the live medium and on the installed system", n)
 			}
 		}
 	}

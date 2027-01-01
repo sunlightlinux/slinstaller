@@ -206,7 +206,7 @@ func TestSystemUpgrade(t *testing.T) {
 	}
 	flat := r.flat()
 	env := "chroot " + in.opts.Root + " env https_proxy=http://proxy:3128 http_proxy=http://proxy:3128 "
-	steps := []string{"tar -xpf /img/base.tar", env + "/bin/sh -c " + system.SystemUpdateScript + "\n", "xbps-remove -Ry linux6.18"}
+	steps := []string{"tar -xpf /img/base.tar", env + "/bin/sh -c " + system.SystemUpdateScript + "\n", "done sh linux6.18"}
 	last := -1
 	for _, s := range steps {
 		i := strings.Index(flat, s)

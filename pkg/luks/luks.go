@@ -71,6 +71,21 @@ func AddKey(device, keyfile, passphrase string, out io.Writer) error {
 	return run(args, passphrase, out)
 }
 
+// BindTPM2 adds a key slot on device that the machine's TPM 2.0 opens while
+// the PCRs named ("7", "0,7") hold what they hold now. It is clevis's, run
+// in the installed system at root, and its dracut module unlocks the volume
+// at boot. The passphrase's own slot stays.
+func BindTPM2(root, device, pcrs, passphrase string, out io.Writer) error {
+	return run([]string{"chroot", root, "clevis", "luks", "bind", "-y", "-k", "-", "-d", device,
+		"tpm2", `{"pcr_bank":"sha256","pcr_ids":"` + pcrs + `"}`}, passphrase, out)
+}
+
+// BoundToTPM2 reports whether device has such a slot already.
+func BoundToTPM2(root, device string) bool {
+	out, err := exec.Command("chroot", root, "clevis", "luks", "list", "-d", device).Output()
+	return err == nil && strings.Contains(string(out), " tpm2 ")
+}
+
 // KeyOpens reports whether keyfile opens the LUKS volume on device, by a
 // test open that maps nothing.
 func KeyOpens(device, keyfile string) bool {
@@ -96,6 +111,9 @@ func run(args []string, passphrase string, out io.Writer) error {
 // that is not an option — so a failure names what failed (luksFormat,
 // luksOpen, luksAddKey) rather than a flag.
 func subcommand(args []string) string {
+	if args[0] == "chroot" {
+		return "clevis luks bind"
+	}
 	for _, a := range args[1:] {
 		if !strings.HasPrefix(a, "-") {
 			return a

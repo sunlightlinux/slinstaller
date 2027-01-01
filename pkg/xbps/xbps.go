@@ -146,6 +146,21 @@ func (o Options) Commands() ([][]string, error) {
 	return cmds, nil
 }
 
+// IgnoreFile is where IgnoreConfig goes under a root.
+const IgnoreFile = "etc/xbps.d/20-slinstaller-ignore.conf"
+
+// IgnoreConfig has xbps leave the packages out although others depend on
+// them: a kernel the base meta-package brings could not be removed after
+// the install, as the meta-package is there and needs it. Kept in the
+// installed system, or its next update would bring the package back.
+func IgnoreConfig(packages []string) string {
+	s := "# Written by slinstaller: kernel-remove of the config it installed.\n"
+	for _, p := range packages {
+		s += "ignorepkg=" + p + "\n"
+	}
+	return s
+}
+
 // ResolveCommands returns the commands that check, installing nothing, that
 // the packages resolve from the repositories: the keys are seeded into
 // scratch, a throwaway root; the repositories are synced into it (xbps-install

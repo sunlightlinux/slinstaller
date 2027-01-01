@@ -584,6 +584,69 @@ func TestDryRunWarnsOfPlainSwapBesideEncryptedRoot(t *testing.T) {
 	}
 }
 
+// bootloader: removable on a kept ESP is said with the plan, and only there.
+func TestDryRunWarnsOfReplacedRemovableLoader(t *testing.T) {
+	dir := t.TempDir()
+	bin := onlyTools(t, dir)
+	setListing(t, bin, `{"name":"slitest0","path":"`+testDisk+`","size":64000000000,"type":"disk"}`)
+	for _, kept := range []bool{true, false} {
+		cfg := plainConfig()
+		cfg.Bootloader = &config.Bootloader{Removable: true}
+		cfg.ReusePartitions, cfg.TargetMedia[0].Children[0].Preserve = kept, kept
+		_, errOut, err := runWith(t, "", writeConfig(t, dir, cfg))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(errOut, "removable replaces EFI/BOOT/BOOTX64.EFI on "+testDisk+"p1"); got != kept {
+			t.Errorf("kept %v, warned %v:\n%s", kept, got, errOut)
+		}
+	}
+}
+
+// slinit: lts takes the base set of that line, without slpam.
+func TestDryRunSlinitLTS(t *testing.T) {
+	dir := t.TempDir()
+	bin := onlyTools(t, dir)
+	setListing(t, bin, `{"name":"slitest0","path":"`+testDisk+`","size":64000000000,"type":"disk"}`)
+	cfg := plainConfig()
+	cfg.Slinit = "lts"
+	_, errOut, err := runWith(t, "", writeConfig(t, dir, cfg))
+	if err != nil || !strings.Contains(errOut, ": sunlight-base-lts grub-x86_64-efi") || strings.Contains(errOut, "slpam") {
+		t.Errorf("%v\n%s", err, errOut)
+	}
+}
+
+// tpm2-unlock is refused where it cannot work: a layout with nothing for it
+// to open, and, before the disk is touched, a machine with no TPM 2.0.
+func TestTPM2UnlockRefusals(t *testing.T) {
+	dir := t.TempDir()
+	bin := onlyTools(t, dir)
+	setListing(t, bin, `{"name":"slitest0","path":"`+testDisk+`","size":64000000000,"type":"disk"}`)
+	saved := hasTPM2
+	defer func() { hasTPM2 = saved }()
+	cfg := plainConfig()
+	cfg.TPM2Unlock = true
+	if _, _, err := runWith(t, "", writeConfig(t, dir, cfg)); err == nil || !strings.Contains(err.Error(), "the root is not encrypted") {
+		t.Errorf("plain root: %v", err)
+	}
+	cfg.TargetMedia[0].Children[2].Type = "crypt"
+	path := writeConfig(t, dir, cfg)
+	for _, has := range []bool{false, true} {
+		hasTPM2 = func() bool { return has }
+		_, errOut, err := runWith(t, "", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(errOut, "has no TPM 2.0") == has || !strings.Contains(errOut, " clevis ") {
+			t.Errorf("TPM %v:\n%s", has, errOut)
+		}
+	}
+	hasTPM2 = func() bool { return false }
+	if _, _, err := runWith(t, "", "--apply", path); err == nil || !strings.Contains(err.Error(), "no TPM 2.0") {
+		t.Errorf("--apply without a TPM: %v", err)
+	}
+}
+
 // After "Install complete.": where, how long, the log, and the medium out
 // before the restart, whoever makes it.
 func TestCompletionSummary(t *testing.T) {

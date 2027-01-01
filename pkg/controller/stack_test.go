@@ -325,8 +325,12 @@ func TestKernelRemove(t *testing.T) {
 	}
 	flat := r.flat()
 	// After the base system is in, inside it.
-	if i, j := strings.Index(flat, "xbps-install"), strings.Index(flat, "chroot "+in.opts.Root+" xbps-remove -Ry linux6.18 linux-mainline"); i < 0 || j < i {
+	if i, j := strings.Index(flat, "xbps-install"), strings.Index(flat, "xbps-remove -Ry \"$p\" || exit 1; done sh linux6.18 linux-mainline"); i < 0 || j < i {
 		t.Errorf("commands:\n%s", flat)
+	}
+	// And never in: xbps is told before the install, in the target itself.
+	if got := readTarget(t, in, "etc", "xbps.d", "20-slinstaller-ignore.conf"); !strings.HasSuffix(got, "\nignorepkg=linux6.18\nignorepkg=linux-mainline\n") {
+		t.Errorf("xbps.d: %q", got)
 	}
 	in.opts.Runner = r.failOn("xbps-remove")
 	wantErr(t, in.baseInstall(), "boom")
@@ -336,7 +340,7 @@ func TestKernelRemove(t *testing.T) {
 	in = stagedInstaller(t, cfg, &r)
 	bin := mkTarget(t, in, "usr", "bin")
 	os.WriteFile(filepath.Join(bin, "grub-install"), nil, 0o755)
-	if err := in.baseInstall(); err != nil || !strings.Contains(r.flat(), "xbps-remove -Ry linux6.18") {
+	if err := in.baseInstall(); err != nil || !strings.Contains(r.flat(), "done sh linux6.18") {
 		t.Errorf("image install: %v\n%s", err, r.flat())
 	}
 }

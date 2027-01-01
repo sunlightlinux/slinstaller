@@ -234,6 +234,10 @@ from doing damage. They do not make a hostile config safe: see
   left alone, and the install only warns and says which entry to choose
   (`pkg/controller`, `bootentry.go`). `bootloader: removable` asks for
   the fallback explicitly.
+- **`tpm2-unlock` trusts the whole machine.** The key is bound to PCR 7 by
+  default, and with Secure Boot off that is the same for any system
+  started on the machine, an edited GRUB entry or a USB stick included. It
+  keeps the data from someone with the disk alone.
 - **Secure Boot is not supported.** The installed GRUB is unsigned. When
   the firmware enforces Secure Boot, the installer warns on the
   full-screen confirmation and before a text install, and goes on

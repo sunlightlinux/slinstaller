@@ -522,6 +522,17 @@ func (pl *Plan) ESPMountpoint() string {
 	return ""
 }
 
+// KeptESP is the device of an EFI System Partition the install keeps from
+// before, which may hold another system's loader, or "".
+func (pl *Plan) KeptESP() string {
+	for _, p := range pl.Parts {
+		if p.isESP() && p.Preserve {
+			return p.Device
+		}
+	}
+	return ""
+}
+
 // SpareESPs returns the plan's spare EFI System Partitions.
 func (pl *Plan) SpareESPs() []Partition {
 	var out []Partition

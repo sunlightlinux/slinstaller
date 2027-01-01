@@ -664,6 +664,16 @@ func SecureBoot() bool {
 	return err == nil && len(data) >= 5 && data[4] == 1
 }
 
+// tpmClass is where the kernel lists the machine's TPMs (a variable for
+// tests).
+var tpmClass = "/sys/class/tpm"
+
+// HasTPM2 reports whether the machine has a TPM 2.0 the kernel drives.
+func HasTPM2() bool {
+	data, err := os.ReadFile(filepath.Join(tpmClass, "tpm0", "tpm_version_major"))
+	return err == nil && strings.TrimSpace(string(data)) == "2"
+}
+
 // IsUEFI reports whether the running (live) system was booted in UEFI
 // mode. Sunlight Linux is UEFI-only: grub-install and efibootmgr need
 // /sys/firmware/efi/efivars, which exists only after a UEFI boot. A

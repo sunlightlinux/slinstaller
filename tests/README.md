@@ -5,20 +5,29 @@ Integration and acceptance tests that need more than a Go unit test.
 The honest test for an installer is an install. Unit tests live beside
 the code they cover under `pkg/` and `cmd/` and never touch a disk. What
 is here is `loop/`, which runs the partition and mount stages on loop
-devices.
+devices, and `vm/`, which installs into a virtual machine and boots it.
 
-There is no automated VM test yet. The test of everything after the
-mount — GRUB, a real `xbps-install`, the first boot — is an install in a
-VM under UEFI firmware followed by booting the installed disk, and that is
-done by hand with [`demo/vm`](../demo/vm) (`build.sh` + `run.sh`, QEMU +
-OVMF against a scratch disk). The maintainer runs such installs
-routinely, including with 2.3.x, but they are not recorded here per
-release. The CHANGELOG entries for 2.1.1, 2.2.0 and 2.3.0 say how far
-those releases were verified before the cut; among later ones, 2.9.0's
-records a Minimal KDE install from the live KDE medium in QEMU that
-boots to SDDM and into Plasma. An
-acceptance test built on that harness, booting the result to a login
-prompt, would land here.
+The test of everything after the mount — GRUB, a real `xbps-install`, the
+first boot — is an install in a VM under UEFI firmware followed by booting
+the installed disk. `vm/` does that for the layouts below; any other is
+installed by hand with [`demo/vm`](../demo/vm) (`build.sh` + `run.sh`).
+Neither runs in CI.
+
+## `vm/` — installs that are booted
+
+[`vm/run.py`](vm/run.py) installs from a Sunlight live-minimal ISO into a new
+disk image, boots it and checks it from inside. It needs KVM, QEMU, OVMF and a
+mirror; a scenario takes two minutes beside a fast one.
+
+    tests/vm/run.py twin live-minimal.iso ./slinstaller /tmp/new-directory
+
+- `twin`: a btrfs install over the whole disk, then a second with its own
+  `bootloader: id`, which shrinks the first and keeps its ESP. Both boot and
+  the first one's data is whole.
+- `lts`: `slinit: lts`, with `kernel` and `kernel-remove` in place of the base
+  system's kernel; every service is up.
+- `tpm`: an encrypted root with `tpm2-unlock` (needs `swtpm`). It boots with no
+  question, and with an empty TPM after the passphrase.
 
 ## `loop/` — the storage stages on loop devices
 
